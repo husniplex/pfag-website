@@ -34,10 +34,13 @@ export default function Footer({ settings }: { settings: Settings }) {
         </div>
         <div>
           <h3>Explore</h3>
+          <Link href="/about">About PFAG</Link>
           <Link href="/membership">Membership</Link>
           <Link href="/library">Resource library</Link>
           <Link href="/ask">Ask PFAG</Link>
           <Link href="/news">News</Link>
+          <Link href="/events">Events</Link>
+          <Link href="/media">Media</Link>
           <Link href="/studio">Publisher login</Link>
         </div>
       </div>

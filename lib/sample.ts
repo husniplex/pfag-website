@@ -1,4 +1,4 @@
-import type { Post, Resource, Settings } from "./types";
+import type { Page, Post, Resource, Settings } from "./types";
 
 /**
  * Built-in content so the site works before the CMS is connected.
@@ -73,4 +73,23 @@ export const sampleResources: Resource[] = [
       { heading: "Talk to someone", paragraphs: ["Our team can connect you with education, business and wellbeing support. Start with the PFAG Assistant."] },
     ],
   },
+];
+
+
+/**
+ * The page list mirrors the current site's menu. Their full text is imported from
+ * the old WordPress site by `npm run migrate:wordpress`, so nothing is invented here.
+ */
+const IMPORT_NOTE = "This page's full text moves across from the current pfag.com.gh during the content import.";
+export const samplePages: Page[] = [
+  { slug: "history", title: "History of PFAG", section: "About", summary: IMPORT_NOTE },
+  { slug: "values", title: "Values of PFAG", section: "About", summary: IMPORT_NOTE },
+  { slug: "board-of-directors", title: "Board of Directors", section: "About", summary: IMPORT_NOTE, people: "Board" },
+  { slug: "legends", title: "PFAG Legends", section: "About", summary: "Former professionals who stay part of the union: events, community work and mentoring the next generation.", people: "Legends" },
+  { slug: "organisational-chart", title: "Organisational chart", section: "About", summary: IMPORT_NOTE, people: "Staff" },
+  { slug: "ten-reasons-to-join", title: "Ten reasons to join PFAG", section: "About", summary: IMPORT_NOTE },
+  { slug: "out-of-contract-training", title: "Out-of-Contract Training Program", section: "Programs", summary: "Free agents train together under qualified coaches so they stay ready for the next contract." },
+  { slug: "coaching-and-development", title: "Coaching and development", section: "Programs", summary: "Support for members moving into coaching courses and mentoring roles." },
+  { slug: "football-for-wash", title: "Football for WASH", section: "Programs", summary: "PFAG's community program on water, sanitation and hygiene through football." },
+  { slug: "world-coaches", title: "World Coaches", section: "Programs", summary: "PFAG's coaching education partnership." },
 ];

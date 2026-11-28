@@ -6,12 +6,13 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 const LINKS = [
+  { href: "/about", label: "About" },
   { href: "/membership", label: "Membership" },
   { href: "/news", label: "News" },
   { href: "/library", label: "Resources" },
+  { href: "/events", label: "Events" },
+  { href: "/media", label: "Media" },
   { href: "/ask", label: "Ask PFAG" },
-  { href: "/#social", label: "Media" },
-  { href: "#contact", label: "Contact" },
 ];
 
 export default function Nav() {

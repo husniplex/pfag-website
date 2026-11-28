@@ -1,5 +1,5 @@
 import "server-only";
-import { getPosts, getResources } from "./content";
+import { getPages, getPosts, getResources } from "./content";
 
 export type Chunk = { title: string; href: string; text: string; pdfUrl?: string };
 
@@ -10,7 +10,7 @@ const words = (s: string) =>
 
 /** Gather PFAG content (news + library) as searchable chunks. */
 async function corpus(): Promise<Chunk[]> {
-  const [posts, resources] = await Promise.all([getPosts(100), getResources()]);
+  const [posts, resources, pages] = await Promise.all([getPosts(100), getResources(), getPages()]);
   const chunks: Chunk[] = [];
   for (const p of posts) {
     chunks.push({ title: p.title, href: `/news/${p.slug}`, text: [p.category, p.title, p.excerpt].filter(Boolean).join(". ") });
@@ -23,6 +23,10 @@ async function corpus(): Promise<Chunk[]> {
       text: [r.category, r.title, r.subtitle, r.summary, pages].filter(Boolean).join(". "),
       pdfUrl: r.pdfUrl,
     });
+  }
+  for (const p of pages) {
+    const base = p.section === "Programs" ? "/programs" : "/about";
+    chunks.push({ title: p.title, href: `${base}/${p.slug}`, text: [p.section, p.title, p.summary].filter(Boolean).join(". ") });
   }
   return chunks;
 }

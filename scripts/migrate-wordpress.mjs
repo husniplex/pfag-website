@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Exports every post from the old WordPress site (pfag.com.gh) into a Sanity
+ * Exports every post and page from the old WordPress site (pfag.com.gh) into a Sanity
  * import file. Nothing on the old site is changed.
  *
  *   npm run migrate:wordpress            # writes migration/posts.ndjson
@@ -69,6 +69,34 @@ do {
   page++;
 } while (page <= totalPages);
 
+// Pages (History, Values, Board, Ten Reasons to Join, programs...)
+const PROGRAM_WORDS = /wash|coach|training|program|education|csr|world coaches/i;
+let pagesDone = 0;
+page = 1;
+do {
+  const { items, total } = await getJson(`${API}/pages?per_page=100&page=${page}&_embed=1`);
+  totalPages = total;
+  for (const p of items) {
+    const title = decode(p.title?.rendered);
+    if (!title || /^(home|blog|contact|news|gallery|video)/i.test(title)) continue;
+    const image = p._embedded?.["wp:featuredmedia"]?.[0]?.source_url;
+    docs.push({
+      _id: `wp-page-${p.id}`,
+      _type: "page",
+      title,
+      slug: { _type: "slug", current: p.slug },
+      section: PROGRAM_WORDS.test(title) ? "Programs" : "About",
+      summary: decode(p.excerpt?.rendered).slice(0, 200),
+      people: /board/i.test(title) ? "Board" : /legend/i.test(title) ? "Legends" : "None",
+      order: p.menu_order ?? 10,
+      legacyHtml: (image ? `<p><img src="${image}" alt="" /></p>` : "") + (p.content?.rendered ?? ""),
+    });
+    pagesDone++;
+  }
+  page++;
+} while (page <= totalPages);
+console.log(`Found ${pagesDone} pages`);
+
 mkdirSync("migration", { recursive: true });
 writeFileSync("migration/posts.ndjson", docs.map((d) => JSON.stringify(d)).join("\n") + "\n");
-console.log(`Wrote ${docs.length} posts to migration/posts.ndjson`);
+console.log(`Wrote ${docs.length} documents to migration/posts.ndjson`);

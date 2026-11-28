@@ -1,8 +1,8 @@
 import "server-only";
 import { createClient } from "next-sanity";
 import { apiVersion, dataset, projectId, sanityConfigured } from "@/sanity/env";
-import { samplePosts, sampleResources, sampleSettings } from "./sample";
-import type { Post, Resource, Settings } from "./types";
+import { samplePages, samplePosts, sampleResources, sampleSettings } from "./sample";
+import type { Gallery, Page, Person, PfagEvent, Post, Resource, Settings } from "./types";
 
 const client = sanityConfigured
   ? createClient({
@@ -67,4 +67,49 @@ export async function getSettings(): Promise<Settings> {
   const merged: Settings = { ...sampleSettings };
   for (const [k, v] of Object.entries(row)) if (v) (merged as Record<string, unknown>)[k] = v;
   return merged;
+}
+
+const pageFields = `"slug": slug.current, title, section, summary, people,
+  "imageUrl": mainImage.asset->url, "imageAlt": mainImage.alt`;
+
+export async function getPages(section?: Page["section"]): Promise<Page[]> {
+  const rows = await query<Page[]>(
+    `*[_type == "page" && defined(slug.current) && (!defined($section) || section == $section)] | order(order asc){${pageFields}}`,
+    { section: section ?? null },
+  );
+  const list = rows && rows.length ? rows : samplePages;
+  return section ? list.filter((p) => p.section === section) : list;
+}
+
+export async function getPage(slug: string): Promise<Page | null> {
+  const row = await query<Page>(`*[_type == "page" && slug.current == $slug][0]{${pageFields}, body, legacyHtml}`, { slug });
+  return row ?? samplePages.find((p) => p.slug === slug) ?? null;
+}
+
+export async function getPeople(group: string): Promise<Person[]> {
+  const rows = await query<Person[]>(
+    `*[_type == "person" && group == $group] | order(order asc){name, group, role, bio, "photoUrl": photo.asset->url}`,
+    { group },
+  );
+  return rows ?? [];
+}
+
+export async function getEvents(): Promise<{ upcoming: PfagEvent[]; past: PfagEvent[] }> {
+  const rows =
+    (await query<PfagEvent[]>(
+      `*[_type == "event"] | order(start asc){_id, title, start, end, location, description, link, "imageUrl": image.asset->url}`,
+    )) ?? [];
+  const now = Date.now();
+  const ends = (e: PfagEvent) => new Date(e.end ?? e.start).getTime();
+  return {
+    upcoming: rows.filter((e) => ends(e) >= now),
+    past: rows.filter((e) => ends(e) < now).reverse().slice(0, 12),
+  };
+}
+
+export async function getGalleries(): Promise<Gallery[]> {
+  const rows = await query<Gallery[]>(
+    `*[_type == "gallery" && defined(slug.current)] | order(date desc)[0...24]{"slug": slug.current, title, date, "images": images[]{"url": asset->url, caption}}`,
+  );
+  return rows ?? [];
 }

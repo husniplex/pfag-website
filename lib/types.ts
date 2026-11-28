@@ -40,3 +40,30 @@ export type Settings = {
   app?: string;
   featuredVideos?: Media[];
 };
+
+export type Page = {
+  slug: string;
+  title: string;
+  section: "About" | "Programs";
+  summary?: string;
+  imageUrl?: string;
+  imageAlt?: string;
+  body?: unknown[];
+  legacyHtml?: string;
+  people?: "None" | "Board" | "Staff" | "Legends";
+};
+
+export type Person = { name: string; group: string; role?: string; photoUrl?: string; bio?: string };
+
+export type PfagEvent = {
+  _id: string;
+  title: string;
+  start: string;
+  end?: string;
+  location?: string;
+  description?: string;
+  link?: string;
+  imageUrl?: string;
+};
+
+export type Gallery = { slug: string; title: string; date?: string; images: { url: string; caption?: string }[] };
