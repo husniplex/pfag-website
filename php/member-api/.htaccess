@@ -1,0 +1,8 @@
+# Never serve the config file or this folder's listing.
+Options -Indexes
+<Files "config.php">
+  Require all denied
+</Files>
+<Files "config.sample.php">
+  Require all denied
+</Files>

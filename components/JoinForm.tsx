@@ -1,0 +1,76 @@
+"use client";
+
+import { useState } from "react";
+
+type State = { kind: "idle" } | { kind: "sending" } | { kind: "done"; name: string } | { kind: "error"; message: string };
+
+export default function JoinForm() {
+  const [state, setState] = useState<State>({ kind: "idle" });
+
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const data = Object.fromEntries(f.entries()) as Record<string, string>;
+    const err = !data.name?.trim()
+      ? "Please enter your full name."
+      : !/^[+\d][\d\s-]{8,}$/.test(data.phone ?? "")
+        ? "Please enter a phone number we can reach on WhatsApp."
+        : data.email && !/^\S+@\S+\.\S+$/.test(data.email)
+          ? "That email address looks incomplete."
+          : !data.consent
+            ? "Please tick the consent box so we can contact you."
+            : "";
+    if (err) return setState({ kind: "error", message: err });
+    setState({ kind: "sending" });
+    try {
+      const res = await fetch("/api/membership", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "apply", ...data }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.error || "We couldn't send your application. Please try again or call PFAG.");
+      setState({ kind: "done", name: data.name });
+    } catch (e2) {
+      setState({ kind: "error", message: (e2 as Error).message });
+    }
+  }
+
+  if (state.kind === "done")
+    return (
+      <div className="ok" role="status">
+        <h3>Application received</h3>
+        <p style={{ marginTop: 8 }}>Thank you, {state.name}. A PFAG officer will contact you to confirm your membership.</p>
+      </div>
+    );
+
+  return (
+    <form id="join" noValidate onSubmit={submit}>
+      <h3>Apply to join</h3>
+      <div className="row2">
+        <label>Full name<input name="name" id="f-name" autoComplete="name" required /></label>
+        <label>Phone (WhatsApp)<input name="phone" id="f-phone" type="tel" autoComplete="tel" placeholder="+233 24 000 0000" required /></label>
+      </div>
+      <label>Email<input name="email" id="f-email" type="email" autoComplete="email" /></label>
+      <div className="row2">
+        <label>Member type
+          <select name="memberType" id="f-type">
+            <option>Local professional</option><option>Playing abroad</option><option>Former professional</option><option>Women&apos;s football</option>
+          </select>
+        </label>
+        <label>Current or last club<input name="club" id="f-club" /></label>
+      </div>
+      <div className="row2">
+        <label>Position
+          <select name="position" id="f-pos"><option>Goalkeeper</option><option>Defender</option><option>Midfielder</option><option>Forward</option></select>
+        </label>
+        <label>Country you play in<input name="country" id="f-country" defaultValue="Ghana" /></label>
+      </div>
+      <label className="check"><input type="checkbox" name="consent" id="f-ok" /><span>I agree PFAG may contact me about my membership and store my details securely.</span></label>
+      <p className="err" role="alert">{state.kind === "error" ? state.message : ""}</p>
+      <button className="btn red" type="submit" disabled={state.kind === "sending"}>
+        {state.kind === "sending" ? "Sending…" : "Submit application"}
+      </button>
+    </form>
+  );
+}
