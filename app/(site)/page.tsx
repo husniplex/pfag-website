@@ -3,7 +3,6 @@ import AskPanel from "@/components/AskPanel";
 import Hero from "@/components/Hero";
 import JoinForm from "@/components/JoinForm";
 import Newsroom from "@/components/Newsroom";
-import PositionsRail from "@/components/PositionsRail";
 import RightPanel from "@/components/RightPanel";
 import Shelf from "@/components/Shelf";
 import Social from "@/components/Social";
@@ -26,7 +25,6 @@ export default async function Home() {
           />
         </div>
         <div className="p-right"><RightPanel settings={settings} events={events.upcoming} /></div>
-        <div className="p-pos"><PositionsRail /></div>
         <div className="p-main">
           <section id="news">
             <div className="head"><h2><span className="onair">Newsroom</span> Latest from PFAG</h2><Link className="btn" href="/news">All news</Link></div>

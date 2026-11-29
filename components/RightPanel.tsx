@@ -1,4 +1,5 @@
 import Link from "next/link";
+import PositionsRail from "@/components/PositionsRail";
 import { ICONS } from "@/components/Social";
 import type { PfagEvent, Settings } from "@/lib/types";
 
@@ -21,6 +22,7 @@ export default function RightPanel({ settings, events }: { settings: Settings; e
         <p>Local, abroad or retired, PFAG is your union.</p>
         <Link className="btn pri" href="/membership#join">Join PFAG</Link>
       </div>
+      <div className="box"><PositionsRail /></div>
       <div className="box">
         <h3><span className="live" /> Fixtures</h3>
         {events.length ? (
