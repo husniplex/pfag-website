@@ -22,6 +22,19 @@ export default function RightPanel({ settings, events, resources }: { settings: 
         <Link className="btn pri" href="/membership#join">Join PFAG</Link>
       </div>
       <div className="box"><PositionsRail /></div>
+      <div className="box" id="social">
+        <h3>Follow PFAG</h3>
+        <ul className="follow">
+          {socialCards(settings).map((c) => (
+            <li key={c.key}>
+              <a href={c.url} target="_blank" rel="noopener noreferrer">
+                <span className="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[c.key]} /></svg></span>
+                <span><b>{c.title}</b><small>{c.text}</small></span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
       <div className="box libbox" id="library">
         <h3>Resource library</h3>
         <p>Newsletters and guides that open as books. Free for everyone.</p>
@@ -51,19 +64,6 @@ export default function RightPanel({ settings, events, resources }: { settings: 
         <h3>Ask PFAG</h3>
         <p>Unpaid wages, contracts, transfers: get an answer straight away.</p>
         <Link className="btn ghost" href="/ask">Ask a question</Link>
-      </div>
-      <div className="box" id="social">
-        <h3>Follow PFAG</h3>
-        <ul className="follow">
-          {socialCards(settings).map((c) => (
-            <li key={c.key}>
-              <a href={c.url} target="_blank" rel="noopener noreferrer">
-                <span className="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[c.key]} /></svg></span>
-                <span><b>{c.title}</b><small>{c.text}</small></span>
-              </a>
-            </li>
-          ))}
-        </ul>
       </div>
       <div className="box">
         <h3>Contact us</h3>
