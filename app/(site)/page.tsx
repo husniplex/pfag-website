@@ -4,7 +4,6 @@ import Hero from "@/components/Hero";
 import JoinForm from "@/components/JoinForm";
 import Newsroom from "@/components/Newsroom";
 import RightPanel from "@/components/RightPanel";
-import Shelf from "@/components/Shelf";
 import Tiers from "@/components/Tiers";
 import { getEvents, getPosts, getResources, getSettings } from "@/lib/content";
 
@@ -23,7 +22,7 @@ export default async function Home() {
             headline={settings.heroHeadline}
           />
         </div>
-        <div className="p-right"><RightPanel settings={settings} events={events.upcoming} /></div>
+        <div className="p-right"><RightPanel settings={settings} events={events.upcoming} resources={resources.slice(0, 4)} /></div>
         <div className="p-main">
           <section id="news">
             <div className="head"><h2><span className="onair">Newsroom</span> Latest from PFAG</h2><Link className="btn" href="/news">All news</Link></div>
@@ -33,16 +32,6 @@ export default async function Home() {
             <h2>One union for every stage of a career</h2>
             <p className="lede">Members get a voice in how Ghanaian football is run, plus practical help when a contract, club or career goes wrong.</p>
             <div className="mem"><Tiers /><JoinForm /></div>
-          </section>
-          <section id="library">
-            <div className="head">
-              <div>
-                <h2>Resource library</h2>
-                <p className="lede">Newsletters, contract guides and handbooks open as books anyone can page through, listen to, and watch. No sign-in needed.</p>
-              </div>
-              <Link className="btn" href="/library">Open the library</Link>
-            </div>
-            <Shelf resources={resources.slice(0, 6)} filters={false} />
           </section>
           <section id="ask"><AskPanel /></section>
         </div>

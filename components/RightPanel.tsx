@@ -1,7 +1,8 @@
 import Link from "next/link";
 import PositionsRail from "@/components/PositionsRail";
+import Shelf from "@/components/Shelf";
 import { ICONS, socialCards } from "@/components/Social";
-import type { PfagEvent, Settings } from "@/lib/types";
+import type { PfagEvent, Resource, Settings } from "@/lib/types";
 
 function day(iso: string) {
   const d = new Date(iso);
@@ -9,7 +10,7 @@ function day(iso: string) {
 }
 
 /** Right column on the home page: join, upcoming fixtures, follow, contact. */
-export default function RightPanel({ settings, events }: { settings: Settings; events: PfagEvent[] }) {
+export default function RightPanel({ settings, events, resources }: { settings: Settings; events: PfagEvent[]; resources: Resource[] }) {
   return (
     <aside className="side" aria-label="PFAG at a glance">
       <div className="box joinbox">
@@ -18,6 +19,12 @@ export default function RightPanel({ settings, events }: { settings: Settings; e
         <Link className="btn pri" href="/membership#join">Join PFAG</Link>
       </div>
       <div className="box"><PositionsRail /></div>
+      <div className="box libbox" id="library">
+        <h3>Resource library</h3>
+        <p>Newsletters and guides that open as books. Free for everyone.</p>
+        <Shelf resources={resources} filters={false} />
+        <Link className="more" href="/library">Open the library</Link>
+      </div>
       <div className="box">
         <h3><span className="live" /> Fixtures</h3>
         {events.length ? (
