@@ -74,6 +74,13 @@ PFAG App's members database without changing the app, then set `MEMBER_API_URL` 
    `CNAME` for `www`). Keep the old site's files on Namecheap until the new site is checked.
 4. Keep a hostname for the member API on Namecheap, for example `api.pfag.com.gh`.
 
+## Ghana Premier League fixtures
+
+The Fixtures box on the home page shows the next five GPL matches and the last three results.
+
+- **Live (recommended):** create a free account at [API-Football](https://dashboard.api-football.com), then add `FOOTBALL_API_KEY` in Vercel. The free plan allows 100 calls a day; the site refreshes fixtures every 30 minutes, which uses about 96. Check the Ghana Premier League id in the API-Football dashboard and set `GPL_LEAGUE_ID` if it is not 570.
+- **Manual:** without a key, publishers can add matches in the Studio under **GPL fixtures (manual)**, and type in scores after each game.
+
 ## Project layout
 
 ```

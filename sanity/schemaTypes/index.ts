@@ -1,4 +1,5 @@
 import { event } from "./event";
+import { fixture } from "./fixture";
 import { gallery } from "./gallery";
 import { page } from "./page";
 import { person } from "./person";
@@ -7,4 +8,4 @@ import { resource } from "./resource";
 import { settings } from "./settings";
 import { videoEmbed } from "./videoEmbed";
 
-export const schemaTypes = [post, resource, event, page, person, gallery, settings, videoEmbed];
+export const schemaTypes = [post, resource, event, fixture, page, person, gallery, settings, videoEmbed];

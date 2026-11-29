@@ -26,6 +26,7 @@ export default defineConfig({
             S.documentTypeListItem("post").title("News posts"),
             S.documentTypeListItem("resource").title("Resource library"),
             S.documentTypeListItem("event").title("Events"),
+            S.documentTypeListItem("fixture").title("GPL fixtures (manual)"),
             S.documentTypeListItem("gallery").title("Photo galleries"),
             S.divider(),
             S.documentTypeListItem("page").title("About and program pages"),
