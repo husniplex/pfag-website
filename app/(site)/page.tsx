@@ -5,7 +5,6 @@ import JoinForm from "@/components/JoinForm";
 import Newsroom from "@/components/Newsroom";
 import RightPanel from "@/components/RightPanel";
 import Shelf from "@/components/Shelf";
-import Social from "@/components/Social";
 import Tiers from "@/components/Tiers";
 import { getEvents, getPosts, getResources, getSettings } from "@/lib/content";
 
@@ -48,7 +47,6 @@ export default async function Home() {
           <section id="ask"><AskPanel /></section>
         </div>
       </div>
-      <Social settings={settings} />
     </>
   );
 }

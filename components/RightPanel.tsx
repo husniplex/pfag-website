@@ -1,9 +1,7 @@
 import Link from "next/link";
 import PositionsRail from "@/components/PositionsRail";
-import { ICONS } from "@/components/Social";
+import { ICONS, socialCards } from "@/components/Social";
 import type { PfagEvent, Settings } from "@/lib/types";
-
-const NAMES: Record<string, string> = { x: "X", facebook: "Facebook", instagram: "Instagram", youtube: "YouTube", tiktok: "TikTok", app: "PFAG App" };
 
 function day(iso: string) {
   const d = new Date(iso);
@@ -12,9 +10,6 @@ function day(iso: string) {
 
 /** Right column on the home page: join, upcoming fixtures, follow, contact. */
 export default function RightPanel({ settings, events }: { settings: Settings; events: PfagEvent[] }) {
-  const socials = (["x", "facebook", "instagram", "youtube", "tiktok", "app"] as const)
-    .map((k) => [k, settings[k]] as const)
-    .filter((s): s is readonly [typeof s[0], string] => Boolean(s[1]));
   return (
     <aside className="side" aria-label="PFAG at a glance">
       <div className="box joinbox">
@@ -47,15 +42,18 @@ export default function RightPanel({ settings, events }: { settings: Settings; e
         <p>Unpaid wages, contracts, transfers: get an answer straight away.</p>
         <Link className="btn ghost" href="/ask">Ask a question</Link>
       </div>
-      <div className="box">
+      <div className="box" id="social">
         <h3>Follow PFAG</h3>
-        <div className="icons">
-          {socials.map(([k, url]) => (
-            <a key={k} href={url} target="_blank" rel="noopener noreferrer" aria-label={NAMES[k]}>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[k]} /></svg>
-            </a>
+        <ul className="follow">
+          {socialCards(settings).map((c) => (
+            <li key={c.key}>
+              <a href={c.url} target="_blank" rel="noopener noreferrer">
+                <span className="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[c.key]} /></svg></span>
+                <span><b>{c.title}</b><small>{c.text}</small></span>
+              </a>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
       <div className="box">
         <h3>Contact</h3>

@@ -9,15 +9,19 @@ export const ICONS: Record<string, string> = {
   app: "M4 2.5v19l10.2-9.5zm11.6 8.2L6.6 2.1l11.5 6.6zm0 2.6 2.5 2.4-11.5 6.6zm3.8-3.7L21.8 11a1.2 1.2 0 0 1 0 2l-2.4 1.4-2.7-2.4z",
 };
 
-export default function Social({ settings }: { settings: Settings }) {
-  const cards = [
+export function socialCards(settings: Settings) {
+  return [
     { key: "x", url: settings.x, title: "@pfagOfficial on X", text: "Match-day messages, statements and player engagement visits as they happen." },
     { key: "facebook", url: settings.facebook, title: "facebook.com/pfaghana", text: "Statements, photos and match-day support." },
     { key: "instagram", url: settings.instagram, title: "@pfaghana on Instagram", text: "Player stories, behind the scenes and reels." },
     { key: "youtube", url: settings.youtube, title: "PFAG on YouTube", text: "Every PFAG video in one place: programs, interviews and events." },
     { key: "tiktok", url: settings.tiktok, title: "PFAG on TikTok", text: "Short videos from the pitch and the PFAG office." },
     { key: "app", url: settings.app, title: "PFAG App", text: "Your membership record, news and alerts on Android." },
-  ].filter((c) => c.url);
+  ].filter((c): c is { key: string; url: string; title: string; text: string } => Boolean(c.url));
+}
+
+export default function Social({ settings }: { settings: Settings }) {
+  const cards = socialCards(settings);
   return (
     <section className="band" id="social" style={{ background: "var(--s1)", borderTop: "1px solid var(--line)" }}>
       <div className="wrap">
