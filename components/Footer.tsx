@@ -8,6 +8,7 @@ export default function Footer({ settings }: { settings: Settings }) {
     ["Facebook", settings.facebook],
     ["Instagram", settings.instagram],
     ["YouTube", settings.youtube],
+    ["WhatsApp", settings.phone ? `https://wa.me/${settings.phone.replace(/\D/g, "")}` : undefined],
     ["TikTok", settings.tiktok],
     ["PFAG App", settings.app],
   ].filter((s): s is [string, string] => Boolean(s[1]));
@@ -25,6 +26,17 @@ export default function Footer({ settings }: { settings: Settings }) {
           <a href={`tel:${settings.phone.replace(/\s/g, "")}`}>{settings.phone}</a>
           <a href={`mailto:${settings.email}`}>{settings.email}</a>
           <p style={{ whiteSpace: "pre-line" }}>{settings.address}</p>
+          <div className="map">
+            <iframe
+              title="Map: Accra Sports Stadium"
+              src="https://maps.google.com/maps?q=Accra%20Sports%20Stadium%2C%20Accra%2C%20Ghana&z=16&output=embed"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+            />
+          </div>
+          <a className="dir" href="https://www.google.com/maps/search/?api=1&query=Accra+Sports+Stadium+Accra+Ghana" target="_blank" rel="noopener noreferrer">
+            Get directions to Accra Sports Stadium
+          </a>
         </div>
         <div>
           <h3>Follow</h3>
