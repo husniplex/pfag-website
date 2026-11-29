@@ -2,9 +2,10 @@ import Link from "next/link";
 import AskPanel from "@/components/AskPanel";
 import Hero from "@/components/Hero";
 import JoinForm from "@/components/JoinForm";
-import NewsGrid from "@/components/NewsGrid";
+import Newsroom from "@/components/Newsroom";
 import Shelf from "@/components/Shelf";
 import Social from "@/components/Social";
+import TacticsBoard from "@/components/TacticsBoard";
 import Tiers from "@/components/Tiers";
 import { getPosts, getResources, getSettings } from "@/lib/content";
 
@@ -14,7 +15,19 @@ export default async function Home() {
   const [posts, resources, settings] = await Promise.all([getPosts(6), getResources(), getSettings()]);
   return (
     <>
-      <Hero />
+      <Hero
+        videoUrl={settings.heroVideoUrl}
+        youTube={settings.heroYouTube || settings.featuredVideos?.[0]?.url}
+        posterUrl={settings.heroPosterUrl}
+        headline={settings.heroHeadline}
+      />
+      <TacticsBoard />
+      <section className="band news-band" id="news">
+        <div className="wrap">
+          <div className="head"><h2><span className="onair">Newsroom</span> Latest from PFAG</h2><Link className="btn" href="/news">All news</Link></div>
+          <Newsroom posts={posts} />
+        </div>
+      </section>
       <section className="band" id="membership">
         <div className="wrap mem">
           <div>
@@ -23,12 +36,6 @@ export default async function Home() {
             <Tiers />
           </div>
           <JoinForm />
-        </div>
-      </section>
-      <section className="band" id="news" style={{ paddingTop: 0 }}>
-        <div className="wrap">
-          <div className="head"><h2>Latest from PFAG</h2><Link className="btn" href="/news">All news</Link></div>
-          <NewsGrid posts={posts} />
         </div>
       </section>
       <section className="band lib" id="library">

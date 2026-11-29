@@ -39,6 +39,10 @@ export type Settings = {
   tiktok?: string;
   app?: string;
   featuredVideos?: Media[];
+  heroVideoUrl?: string;
+  heroYouTube?: string;
+  heroPosterUrl?: string;
+  heroHeadline?: string;
 };
 
 export type Page = {

@@ -62,7 +62,7 @@ export async function getResource(slug: string): Promise<Resource | null> {
 }
 
 export async function getSettings(): Promise<Settings> {
-  const row = await query<Partial<Settings>>(`*[_type == "settings"][0]`);
+  const row = await query<Partial<Settings>>(`*[_type == "settings"][0]{..., "heroVideoUrl": heroVideo.asset->url, "heroPosterUrl": heroPoster.asset->url}`);
   if (!row) return sampleSettings;
   const merged: Settings = { ...sampleSettings };
   for (const [k, v] of Object.entries(row)) if (v) (merged as Record<string, unknown>)[k] = v;
