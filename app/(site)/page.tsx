@@ -17,7 +17,7 @@ export default async function Home() {
     <>
       <Hero
         videoUrl={settings.heroVideoUrl}
-        youTube={settings.heroYouTube || settings.featuredVideos?.[0]?.url}
+        youTube={settings.heroYouTube}
         posterUrl={settings.heroPosterUrl}
         headline={settings.heroHeadline}
       />

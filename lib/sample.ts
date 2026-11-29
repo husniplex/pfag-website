@@ -13,6 +13,8 @@ export const sampleSettings: Settings = {
   instagram: "https://www.instagram.com/pfaghana",
   youtube: "https://www.youtube.com/channel/UCRxs9-R4sUbig5Ip3ajYjAA",
   app: "https://play.google.com/store/apps/details?id=gh.com.pfag",
+  // Default home page background: the PFAG training video. Change it in the Studio under Site settings.
+  heroYouTube: "https://youtu.be/k90tFySQCCE",
   featuredVideos: [
     { title: "PFAG Out-of-Contract Training Program", url: "https://youtu.be/k90tFySQCCE" },
     { title: "Inside the PFAG office", url: "https://www.youtube.com/watch?v=ubpD-pFqBvU" },

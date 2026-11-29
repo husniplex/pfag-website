@@ -15,7 +15,7 @@ export const settings = defineType({
     defineField({
       name: "heroYouTube",
       title: "Or a YouTube video for the background",
-      description: "Used only when no MP4 is uploaded. If both are empty, the first featured video is used.",
+      description: "Used only when no MP4 is uploaded. If both are empty, the PFAG training video plays. Videos always play muted.",
       type: "url",
     }),
     defineField({
