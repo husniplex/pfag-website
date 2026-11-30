@@ -66,16 +66,20 @@ export default function Hero({ videoUrl, youTube, posterUrl, headline }: Props) 
       <div className="hero-shade" aria-hidden="true" />
       <div className="copy">
         <p className="kicker"><span className="live" /> Professional Footballers&apos; Association of Ghana</p>
-        <h1>
-          {first} <b>{rest.join(" ")}</b>
-        </h1>
-        <p className="lede">
-          Supporting, protecting and empowering every professional footballer: in the Ghana Premier League, the
-          Women&apos;s Premier League, Ghanaians playing abroad, and the legends who came before them.
-        </p>
-        <div className="cta">
-          <Link className="btn pri" href="/membership#join">Become a member</Link>
-          <Link className="btn ghost" href="/ask">Ask PFAG a question</Link>
+        <div className="hero-row">
+          <div className="hero-main">
+            <h1>
+              {first} <b>{rest.join(" ")}</b>
+            </h1>
+            <div className="cta">
+              <Link className="btn pri" href="/membership#join">Become a member</Link>
+              <Link className="btn ghost" href="/ask">Ask PFAG a question</Link>
+            </div>
+          </div>
+          <p className="lede">
+            Supporting, protecting and empowering every professional footballer: in the Ghana Premier League, the
+            Women&apos;s Premier League, Ghanaians playing abroad, and the legends who came before them.
+          </p>
         </div>
       </div>
       {hasVideo && (
