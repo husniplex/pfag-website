@@ -23,10 +23,10 @@ export default async function Home() {
             headline={settings.heroHeadline}
           />
         </div>
+        <div className="p-head head"><h2><span className="onair">Newsroom</span> Latest from PFAG</h2><Link className="btn" href="/news">All news</Link></div>
         <div className="p-right"><RightPanel settings={settings} gpl={gpl} resources={resources.slice(0, 4)} /></div>
         <div className="p-main">
           <section id="news">
-            <div className="head"><h2><span className="onair">Newsroom</span> Latest from PFAG</h2><Link className="btn" href="/news">All news</Link></div>
             <Newsroom posts={posts} />
           </section>
           <section id="membership">

@@ -359,3 +359,12 @@ footer a.dir{color:var(--gold);font-weight:600}
 .portal .hero .copy{padding-right:96px}
 @media(max-width:900px){.hero-row{grid-template-columns:minmax(0,1fr);gap:16px}.hero-row .lede{order:-1}.portal .hero .copy{padding-right:clamp(20px,3vw,44px)}}
 .hero-row .lede{font-size:clamp(15px,1.25vw,17px)}
+/* full-width video header; news heading across the page; right panel starts level with the news */
+.p-video{grid-column:1/-1;grid-row:1}
+.p-head{grid-column:1/-1;grid-row:2;margin:8px 0 -4px}
+.p-main{grid-row:3}
+.p-right{grid-row:3}
+.portal .hero .copy{padding-right:clamp(20px,3vw,44px)}
+.portal .hero-pause{right:28px;top:28px;bottom:auto}
+@media(min-width:1101px){.portal{grid-template-rows:auto auto 1fr}}
+@media(max-width:1100px){.p-head{grid-row:auto}.p-main,.p-right{grid-row:auto}}
