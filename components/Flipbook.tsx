@@ -74,6 +74,8 @@ export default function Flipbook({ resource }: { resource: Resource }) {
   const [idx, setIdx] = useState(0);
   const [spread, setSpread] = useState(true);
   const [speaking, setSpeaking] = useState(false);
+  const [full, setFull] = useState(false);
+  const reader = useRef<HTMLElement>(null);
   const busy = useRef(false);
   const book = useRef<HTMLDivElement>(null);
   const left = useRef<HTMLDivElement>(null);
@@ -170,6 +172,41 @@ export default function Flipbook({ resource }: { resource: Resource }) {
 
   useEffect(() => () => window.speechSynthesis?.cancel(), []);
 
+  // Full-screen reading: the browser's full screen where it exists, and a page-filling
+  // overlay everywhere (iPhones don't allow full screen for page elements).
+  useEffect(() => {
+    const sync = () => {
+      if (!document.fullscreenElement) setFull(false);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setFull(false);
+    };
+    document.addEventListener("fullscreenchange", sync);
+    window.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("fullscreenchange", sync);
+      window.removeEventListener("keydown", esc);
+    };
+  }, []);
+
+  useEffect(() => {
+    document.body.style.overflow = full ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [full]);
+
+  function toggleFull() {
+    const el = reader.current;
+    if (!full) {
+      setFull(true);
+      el?.requestFullscreen?.().catch(() => undefined);
+    } else {
+      setFull(false);
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => undefined);
+    }
+  }
+
   function listen() {
     try {
       const synth = window.speechSynthesis;
@@ -206,14 +243,26 @@ export default function Flipbook({ resource }: { resource: Resource }) {
   ].filter((m, i, a) => a.findIndex((x) => x.url === m.url) === i);
 
   return (
-    <section className="reader" aria-label={`${resource.title} flipbook`}>
+    <section ref={reader} className={`reader${full ? " full" : ""}`} aria-label={`${resource.title} flipbook`}>
       <div className="mbar">
         <h3>{resource.title}{resource.subtitle ? `, ${resource.subtitle}` : ""}</h3>
         <span aria-live="polite">{label}</span>
         <button className="btn" onClick={listen} disabled={!pages}>{speaking ? "Stop" : "Listen"}</button>
         {resource.pdfUrl && <a className="btn" href={`${resource.pdfUrl}?dl=`}>Download PDF</a>}
+        <button className="btn pri fullbtn" onClick={toggleFull} aria-pressed={full}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            {full ? <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /> : <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />}
+          </svg>
+          {full ? "Exit full screen" : "Full screen"}
+        </button>
       </div>
       <div className="stage">
+        <button className="turn prev" onClick={() => flip(-1)} disabled={!pages || idx === 0} aria-label="Previous page">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+        </button>
+        <button className="turn next" onClick={() => flip(1)} disabled={!pages || idx >= count - 1} aria-label="Next page">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+        </button>
         <div
           className={`book${spread ? "" : " single"}`}
           ref={book}
