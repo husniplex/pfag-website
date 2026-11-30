@@ -398,3 +398,10 @@ footer a.dir{color:var(--gold);font-weight:600}
 .reader.full .turn{background:#ffffff22;width:60px;height:60px;backdrop-filter:blur(6px)}
 .reader.full .turn:hover:not([disabled]){background:var(--gold);color:#000}
 @media(max-width:600px){.reader.full .stage{padding-inline:0}.reader.full .turn{width:46px;height:46px;background:#0008}}
+/* PFAG name bigger, at the top right (clear of the pause button); headline always on one line */
+.hero .kicker{align-self:flex-end;font-size:clamp(14px,1.35vw,20px);padding:9px 18px;gap:12px;margin-right:64px;text-align:right}
+.hero .kicker .live{width:10px;height:10px;flex:none}
+.portal .hero h1{white-space:nowrap;max-width:none}
+@media(max-width:900px){.portal .hero h1{font-size:clamp(24px,7.4vw,60px)}}
+@media(max-width:700px){.hero .kicker{font-size:12px;letter-spacing:.05em;padding:7px 12px;margin-right:60px}}
+@media(max-width:700px){.hero .kicker{font-size:9.8px;letter-spacing:.01em;margin-right:0;white-space:nowrap;padding:7px 11px;gap:8px}.hero .kicker .live{width:8px;height:8px}.portal .hero-pause{top:auto;bottom:20px;right:16px}}
