@@ -3,6 +3,7 @@ import { createClient } from "next-sanity";
 import { apiVersion, dataset, projectId, sanityConfigured } from "@/sanity/env";
 import { samplePages, samplePosts, sampleResources, sampleSettings } from "./sample";
 import type { Gallery, Page, Person, PfagEvent, Post, Resource, Settings } from "./types";
+import { wpPost, wpPosts, wpResources } from "./wordpress";
 
 const client = sanityConfigured
   ? createClient({
@@ -35,7 +36,8 @@ export async function getPosts(limit = 30): Promise<Post[]> {
     `*[_type == "post" && defined(slug.current) && publishedAt <= now()] | order(publishedAt desc)[0...$limit]{${postFields}}`,
     { limit },
   );
-  return rows && rows.length ? rows : samplePosts.slice(0, limit);
+  if (rows && rows.length) return rows;
+  return (await wpPosts(limit)) ?? samplePosts.slice(0, limit);
 }
 
 export async function getPost(slug: string): Promise<Post | null> {
@@ -43,7 +45,8 @@ export async function getPost(slug: string): Promise<Post | null> {
     `*[_type == "post" && slug.current == $slug && publishedAt <= now()][0]{${postFields}, body, legacyHtml}`,
     { slug },
   );
-  return row ?? samplePosts.find((p) => p.slug === slug) ?? null;
+  if (row) return row;
+  return (await wpPost(slug)) ?? samplePosts.find((p) => p.slug === slug) ?? null;
 }
 
 const resourceFields = `"slug": slug.current, title, subtitle, category, summary,
@@ -53,12 +56,13 @@ export async function getResources(): Promise<Resource[]> {
   const rows = await query<Resource[]>(
     `*[_type == "resource" && defined(slug.current)] | order(publishedAt desc){${resourceFields}}`,
   );
-  return rows && rows.length ? rows : sampleResources;
+  if (rows && rows.length) return rows;
+  return wpResources() ?? sampleResources;
 }
 
 export async function getResource(slug: string): Promise<Resource | null> {
   const row = await query<Resource>(`*[_type == "resource" && slug.current == $slug][0]{${resourceFields}}`, { slug });
-  return row ?? sampleResources.find((r) => r.slug === slug) ?? null;
+  return row ?? (wpResources() ?? sampleResources).find((r) => r.slug === slug) ?? null;
 }
 
 export async function getSettings(): Promise<Settings> {
