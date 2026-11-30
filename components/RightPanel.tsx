@@ -1,9 +1,8 @@
 import Link from "next/link";
 import PositionsRail from "@/components/PositionsRail";
-import Shelf from "@/components/Shelf";
 import { ICONS, socialCards } from "@/components/Social";
 import type { Fixture, GplFixtures } from "@/lib/fixtures";
-import type { Resource, Settings } from "@/lib/types";
+import type { Settings } from "@/lib/types";
 
 function Team({ name, logo }: { name: string; logo?: string }) {
   return (
@@ -34,8 +33,8 @@ function Match({ f, result = false }: { f: Fixture; result?: boolean }) {
   );
 }
 
-/** Right column on the home page: join, positions, follow, library, GPL fixtures. */
-export default function RightPanel({ settings, gpl, resources }: { settings: Settings; gpl: GplFixtures; resources: Resource[] }) {
+/** Right column on the home page: join, positions, follow, GPL fixtures. */
+export default function RightPanel({ settings, gpl }: { settings: Settings; gpl: GplFixtures }) {
   return (
     <aside className="side" aria-label="PFAG at a glance">
       <div className="box joinbox">
@@ -56,12 +55,6 @@ export default function RightPanel({ settings, gpl, resources }: { settings: Set
             </li>
           ))}
         </ul>
-      </div>
-      <div className="box libbox" id="library">
-        <h3>Resource library</h3>
-        <p>Newsletters and guides that open as books. Free for everyone.</p>
-        <Shelf resources={resources} filters={false} />
-        <Link className="more" href="/library">Open the library</Link>
       </div>
       <div className="box fixbox" id="fixtures">
         <h3><span className="live" /> Ghana Premier League</h3>

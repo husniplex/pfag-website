@@ -368,3 +368,13 @@ footer a.dir{color:var(--gold);font-weight:600}
 .portal .hero-pause{right:28px;top:28px;bottom:auto}
 @media(min-width:1101px){.portal{grid-template-rows:auto auto 1fr}}
 @media(max-width:1100px){.p-head{grid-row:auto}.p-main,.p-right{grid-row:auto}}
+/* headline on one line, write-up in about three lines (desktop) */
+@media(min-width:901px){
+ .hero-row{grid-template-columns:auto minmax(0,1fr);gap:48px}
+ .portal .hero h1{font-size:clamp(34px,3.7vw,58px);white-space:nowrap;max-width:none}
+ .hero h1 b{display:inline}
+ .hero-row .lede{max-width:62ch;font-size:clamp(14px,1.15vw,17px)}
+}
+@media(min-width:901px){.hero-row .lede{max-width:none;font-size:clamp(14px,1.08vw,16px);line-height:1.6}.hero-row{gap:40px}}
+.portal .hero .copy{max-width:none;padding-left:clamp(20px,3vw,48px);padding-right:clamp(20px,3vw,48px)}
+@media(min-width:901px){.portal .hero .hero-row .lede{max-width:none}}

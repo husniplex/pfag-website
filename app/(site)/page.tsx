@@ -5,13 +5,13 @@ import JoinForm from "@/components/JoinForm";
 import Newsroom from "@/components/Newsroom";
 import RightPanel from "@/components/RightPanel";
 import Tiers from "@/components/Tiers";
-import { getPosts, getResources, getSettings } from "@/lib/content";
+import { getPosts, getSettings } from "@/lib/content";
 import { getGplFixtures } from "@/lib/fixtures";
 
 export const revalidate = 60;
 
 export default async function Home() {
-  const [posts, resources, settings, gpl] = await Promise.all([getPosts(6), getResources(), getSettings(), getGplFixtures()]);
+  const [posts, settings, gpl] = await Promise.all([getPosts(6), getSettings(), getGplFixtures()]);
   return (
     <>
       <div className="portal">
@@ -24,7 +24,7 @@ export default async function Home() {
           />
         </div>
         <div className="p-head head"><h2><span className="onair">Newsroom</span> Latest from PFAG</h2><Link className="btn" href="/news">All news</Link></div>
-        <div className="p-right"><RightPanel settings={settings} gpl={gpl} resources={resources.slice(0, 4)} /></div>
+        <div className="p-right"><RightPanel settings={settings} gpl={gpl} /></div>
         <div className="p-main">
           <section id="news">
             <Newsroom posts={posts} />
