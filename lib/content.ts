@@ -3,7 +3,7 @@ import { createClient } from "next-sanity";
 import { apiVersion, dataset, projectId, sanityConfigured } from "@/sanity/env";
 import { samplePages, samplePosts, sampleResources, sampleSettings } from "./sample";
 import type { Gallery, Page, Person, PfagEvent, Post, Resource, Settings } from "./types";
-import { wpPost, wpPosts, wpResources } from "./wordpress";
+import { wpAboutPage, wpPost, wpPosts, wpResources } from "./wordpress";
 
 const client = sanityConfigured
   ? createClient({
@@ -87,7 +87,14 @@ export async function getPages(section?: Page["section"]): Promise<Page[]> {
 
 export async function getPage(slug: string): Promise<Page | null> {
   const row = await query<Page>(`*[_type == "page" && slug.current == $slug][0]{${pageFields}, body, legacyHtml}`, { slug });
-  return row ?? samplePages.find((p) => p.slug === slug) ?? null;
+  if (row) return row;
+  const sample = samplePages.find((p) => p.slug === slug) ?? null;
+  // Until the About pages are written in the Studio, show the text and photos from the current site.
+  const wp = sample ? await wpAboutPage(slug) : null;
+  if (sample && wp) {
+    return { ...sample, people: "None", legacyHtml: wp.html || undefined, profiles: wp.people, gallery: wp.gallery };
+  }
+  return sample;
 }
 
 export async function getPeople(group: string): Promise<Person[]> {

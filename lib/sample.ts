@@ -82,14 +82,13 @@ export const sampleResources: Resource[] = [
  * The page list mirrors the current site's menu. Their full text is imported from
  * the old WordPress site by `npm run migrate:wordpress`, so nothing is invented here.
  */
-const IMPORT_NOTE = "This page's full text moves across from the current pfag.com.gh during the content import.";
 export const samplePages: Page[] = [
-  { slug: "history", title: "History of PFAG", section: "About", summary: IMPORT_NOTE },
-  { slug: "values", title: "Values of PFAG", section: "About", summary: IMPORT_NOTE },
-  { slug: "board-of-directors", title: "Board of Directors", section: "About", summary: IMPORT_NOTE, people: "Board" },
-  { slug: "legends", title: "PFAG Legends", section: "About", summary: "Former professionals who stay part of the union: events, community work and mentoring the next generation.", people: "Legends" },
-  { slug: "organisational-chart", title: "Organisational chart", section: "About", summary: IMPORT_NOTE, people: "Staff" },
-  { slug: "ten-reasons-to-join", title: "Ten reasons to join PFAG", section: "About", summary: IMPORT_NOTE },
+  { slug: "history", title: "History of PFAG", section: "About", summary: "How Anthony Baffoe's idea became Ghana's players' union: founded in 2009, launched in Accra in 2010 and accredited by FIFPRO." },
+  { slug: "values", title: "Values of PFAG", section: "About", summary: "The PFAG TRIP: Trust, Respect, Interest and Professionalism." },
+  { slug: "board-of-directors", title: "Board of Directors", section: "About", summary: "The former and current players who lead PFAG, from Samuel Kuffour and Abedi Ayew to Elizabeth Addo.", people: "Board" },
+  { slug: "legends", title: "PFAG Legends", section: "About", summary: "Former professionals who stay part of the union: events, community work and mentoring the next generation. Photos from PFAG Legends events.", people: "Legends" },
+  { slug: "organisational-chart", title: "Organisational chart", section: "About", summary: "The PFAG secretariat: management, legal, player relations, education, communications and administration.", people: "Staff" },
+  { slug: "ten-reasons-to-join", title: "Ten reasons to join PFAG", section: "About", summary: "From FIFPRO membership to contract support and career advice: why players join." },
   { slug: "out-of-contract-training", title: "Out-of-Contract Training Program", section: "Programs", summary: "Free agents train together under qualified coaches so they stay ready for the next contract." },
   { slug: "coaching-and-development", title: "Coaching and development", section: "Programs", summary: "Support for members moving into coaching courses and mentoring roles." },
   { slug: "football-for-wash", title: "Football for WASH", section: "Programs", summary: "PFAG's community program on water, sanitation and hygiene through football." },

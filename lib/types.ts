@@ -55,6 +55,10 @@ export type Page = {
   body?: unknown[];
   legacyHtml?: string;
   people?: "None" | "Board" | "Staff" | "Legends";
+  /** Imported from the old site: board members with photos and biographies. */
+  profiles?: { name: string; role?: string; photo?: string; bio: string[] }[];
+  /** Imported from the old site: a photo gallery (PFAG Legends). */
+  gallery?: string[];
 };
 
 export type Person = { name: string; group: string; role?: string; photoUrl?: string; bio?: string };
