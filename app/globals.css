@@ -421,3 +421,25 @@ footer a.dir{color:var(--gold);font-weight:600}
 .reader.full .crumbs a,.reader.full .crumbs{color:#c6d3cb}.reader.full .crumbs [aria-current]{color:#fff}
 .closebtn svg{stroke-width:2.6}
 @media(max-width:600px){.reader.fullpage .stage{padding-inline:0}}
+/* About pages imported from the old site */
+.profiles{display:grid;gap:18px;max-width:1100px}
+.profile{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;align-items:start;padding:20px}
+.profile img,.profile .initials{width:100%;aspect-ratio:4/5;object-fit:cover;object-position:top;border-radius:14px;background:var(--s2)}
+.profile .initials{display:grid;place-items:center;font:700 40px var(--font-display),sans-serif;color:#fff;background:var(--pitch)}
+.profile h2{font-size:clamp(20px,2vw,26px);margin:0}
+.profile .role{color:var(--pitch);font-weight:600;margin:4px 0 10px}
+.profile p{line-height:1.7;margin:0 0 .8em}
+@media(max-width:640px){.profile{grid-template-columns:1fr}.profile img{aspect-ratio:4/3}}
+.gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px}
+.gallery-grid a{display:block;border-radius:12px;overflow:hidden;background:var(--s2)}
+.gallery-grid img{width:100%;aspect-ratio:1;object-fit:cover;display:block;transition:transform .3s}
+.gallery-grid a:hover img{transform:scale(1.04)}
+.article .body h2.team{font-size:20px;margin:32px 0 10px;color:var(--pitch)}
+.article .body h3{font-size:20px;margin:26px 0 6px}
+.article .body ol{padding-left:1.3em}.article .body ol li{margin:0 0 .9em}
+details.staff{border:1px solid var(--line);border-radius:12px;background:var(--s1);margin:0 0 8px}
+details.staff summary{cursor:pointer;padding:12px 16px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;list-style-position:inside}
+details.staff summary span{color:var(--mut);font-size:15px}
+details.staff[open] summary{border-bottom:1px solid var(--line)}
+details.staff p{padding:12px 16px;margin:0;font-size:16px}
+.article:has(+ .band .profiles),.article:has(+ .band .gallery-grid){padding-bottom:24px}

@@ -1,5 +1,5 @@
 import "server-only";
-import type { Post, Resource } from "./types";
+import type { Page, Post, Resource } from "./types";
 
 /**
  * Reads news and documents straight from the current PFAG WordPress site, so the new
@@ -118,4 +118,88 @@ const PDFS: (Omit<Resource, "pdfUrl"> & { path: string })[] = [
 export function wpResources(): Resource[] | null {
   if (!wordpressEnabled) return null;
   return PDFS.map(({ path, ...r }) => ({ ...r, pdfUrl: `${WP_BASE}/wp-content/uploads/${path}` }));
+}
+
+/** The About pages on the current site, by the slug used on the new site. */
+export const WP_ABOUT_PAGES: Record<string, number> = {
+  history: 1523,
+  values: 1524,
+  "board-of-directors": 1525,
+  legends: 3673,
+  "organisational-chart": 1526,
+  "ten-reasons-to-join": 1527,
+};
+
+export type WpPerson = NonNullable<Page["profiles"]>[number];
+export type WpPage = { title: string; html: string; people?: WpPerson[]; gallery?: string[] };
+
+const text = (h: string) => decodeEntities(h.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+
+/** Upload links go through the site's own /wp-uploads path, so they follow WP_BASE_URL. */
+function localUploads(html: string) {
+  return html.replace(/https?:\/\/(www\.)?pfag\.com\.gh\/wp-content\/uploads\//gi, "/wp-uploads/");
+}
+
+/** The largest medium-sized copy in an <img>'s srcset (about 600–800px wide), else its src. */
+function bestSrc(img: string) {
+  const src = /\ssrc="([^"]+)"/.exec(img)?.[1] ?? "";
+  const set = /\ssrcset="([^"]+)"/.exec(img)?.[1];
+  if (!set) return localUploads(src);
+  const options = set.split(",").map((s) => {
+    const [url, w] = s.trim().split(/\s+/);
+    return { url, w: parseInt(w, 10) || 0 };
+  });
+  const pick = options.filter((o) => o.w >= 600 && o.w <= 800).sort((a, b) => b.w - a.w)[0] ?? options.sort((a, b) => b.w - a.w)[0];
+  return localUploads(pick?.url ?? src);
+}
+
+function cleanHtml(html: string) {
+  return localUploads(html)
+    .replace(/\s(srcset|sizes)="[^"]*"/gi, "")
+    .replace(/<p>(\s|&nbsp;|<br\s*\/?>)*<\/p>/gi, "")
+    .replace(/<\/ol>\s*<ol start="\d+">/gi, "");
+}
+
+/** Board page: one entry per "<h4>Name - Role</h4>", with its photo and biography. */
+function boardPeople(html: string): WpPerson[] {
+  return html
+    .split(/<h4[^>]*>/i)
+    .slice(1)
+    .map((chunk) => {
+      const [headHtml, rest = ""] = chunk.split(/<\/h4>/i);
+      const [name, ...role] = text(headHtml).split(/\s+-\s+/);
+      const img = /<img[^>]+>/i.exec(rest)?.[0];
+      const paras = [...rest.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)].map((m) => text(m[1])).filter(Boolean);
+      // The first line repeats the name ("Mr. Abedi Ayew"); drop it.
+      if (paras[0] && paras[0].length < 40 && /^(Mr|Ms|Mrs|Dr)\.?/i.test(paras[0])) paras.shift();
+      return { name: name.trim(), role: role.join(" - ").trim() || undefined, photo: img ? bestSrc(img) : undefined, bio: paras };
+    })
+    .filter((p) => p.name);
+}
+
+/** Organisational chart: team headings, then a fold-out entry for each person. */
+function orgChart(html: string) {
+  return html
+    .replace(/<p>\s*<strong>([^<]+)<\/strong>\s*<\/p>/gi, (_, t) => `<h2 class="team">${text(t).toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase())}</h2>`)
+    .replace(
+      /<div class="panel panel-default">\s*<div class="panel-heading">\s*<h4[^>]*>\s*<a[^>]*>([\s\S]*?)<\/a>\s*<\/h4>\s*<\/div>\s*<div[^>]*class="panel-collapse[^"]*"[^>]*>\s*<div class="panel-body">([\s\S]*?)<\/div>\s*<\/div>\s*<\/div>/gi,
+      (_, head, body) => {
+        const [name, ...role] = text(head).split(/\s+-\s+/);
+        return `<details class="staff"><summary><b>${name.trim()}</b><span>${role.join(" - ").trim()}</span></summary><p>${text(body)}</p></details>`;
+      },
+    )
+    .replace(/<div id="accordion"[^>]*>|<\/div>/gi, "");
+}
+
+export async function wpAboutPage(slug: string): Promise<WpPage | null> {
+  const id = WP_ABOUT_PAGES[slug];
+  if (!id) return null;
+  const row = await wp<{ title: { rendered: string }; content: { rendered: string } }>(`/wp/v2/pages/${id}&_fields=title,content`, 3600);
+  if (!row) return null;
+  const raw = row.content.rendered;
+  const title = decodeEntities(row.title.rendered);
+  if (slug === "board-of-directors") return { title, html: "", people: boardPeople(raw) };
+  if (slug === "legends") return { title, html: "", gallery: (raw.match(/<img[^>]+>/gi) ?? []).map(bestSrc) };
+  if (slug === "organisational-chart") return { title, html: cleanHtml(orgChart(raw)) };
+  return { title, html: cleanHtml(raw) };
 }
