@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Media, Resource } from "@/lib/types";
 import { COVER } from "./Shelf";
 
@@ -10,7 +11,6 @@ const esc = (t: string) =>
 const PLAY =
   '<svg viewBox="0 0 24 24" fill="#fcd116" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="none" stroke="#fcd116" stroke-width="1.5"/><path d="M9.5 7.5v9l7-4.5z"/></svg>';
 const BLANK = '<div class="pin" style="background:#e9e4d6"></div>';
-const INSIDE_COVER = '<div class="pin" style="background:#04140d"></div>';
 
 type Page = { html: string; text: string };
 
@@ -67,16 +67,32 @@ async function pdfPages(url: string, onProgress: (n: number, total: number) => v
   return { pages, ratio };
 }
 
+type Mode = "normal" | "page" | "screen";
+
+/**
+ * Two-page view: the cover and the back page sit on their own, the pages in
+ * between open as spreads, like a printed magazine. Phones show one page at a time.
+ */
+function buildViews(count: number, spread: boolean): number[][] {
+  if (!count) return [];
+  if (!spread || count < 3) return Array.from({ length: count }, (_, i) => [i]);
+  const v: number[][] = [[0]];
+  for (let i = 1; i <= count - 2; i += 2) v.push(i + 1 <= count - 2 ? [i, i + 1] : [i]);
+  v.push([count - 1]);
+  return v;
+}
+
 export default function Flipbook({ resource }: { resource: Resource }) {
   const [pages, setPages] = useState<Page[] | null>(resource.pdfUrl ? null : samplePages(resource));
   const [ratio, setRatio] = useState(0.71);
   const [progress, setProgress] = useState("Opening the book…");
-  const [idx, setIdx] = useState(0);
+  const [view, setView] = useState(0);
   const [spread, setSpread] = useState(true);
   const [speaking, setSpeaking] = useState(false);
-  const [full, setFull] = useState(false);
-  const reader = useRef<HTMLElement>(null);
+  const [mode, setMode] = useState<Mode>("normal");
+  const [top, setTop] = useState(0);
   const busy = useRef(false);
+  const reader = useRef<HTMLElement>(null);
   const book = useRef<HTMLDivElement>(null);
   const left = useRef<HTMLDivElement>(null);
   const right = useRef<HTMLDivElement>(null);
@@ -104,43 +120,64 @@ export default function Flipbook({ resource }: { resource: Resource }) {
   }, []);
 
   const count = pages?.length ?? 0;
-  const pg = useCallback((i: number) => pages?.[i]?.html ?? BLANK, [pages]);
-  const norm = useCallback((i: number) => (spread ? (i % 2 ? i + 1 : i) : i), [spread]);
+  const views = useMemo(() => buildViews(count, spread), [count, spread]);
+  const cur = views[view] ?? [0];
+  const solo = spread && cur.length === 1;
+  const pg = useCallback((i: number) => (i < 0 ? BLANK : (pages?.[i]?.html ?? BLANK)), [pages]);
 
-  // Keep index valid when switching between one- and two-page view.
-  useEffect(() => setIdx((i) => norm(i)), [norm]);
+  // Keep the same page in view when switching between one- and two-page reading.
+  const firstPage = useRef(0);
+  useEffect(() => {
+    const p = firstPage.current;
+    const i = views.findIndex((v) => v.includes(p));
+    setView(i < 0 ? 0 : i);
+  }, [views]);
+  useEffect(() => {
+    firstPage.current = cur[0] ?? 0;
+  }, [cur]);
 
   // Paint the resting pages.
   useEffect(() => {
     if (!pages || busy.current) return;
-    if (left.current) left.current.innerHTML = spread ? (idx === 0 ? INSIDE_COVER : pg(idx - 1)) : "";
-    if (right.current) right.current.innerHTML = pg(idx);
-  }, [pages, idx, spread, pg]);
+    if (left.current) left.current.innerHTML = spread && !solo ? pg(cur[0]) : "";
+    if (right.current) right.current.innerHTML = pg(spread && !solo ? cur[1] : cur[0]);
+  }, [pages, cur, spread, solo, pg]);
 
   const flip = useCallback(
     (dir: 1 | -1) => {
       if (busy.current || !pages || !book.current) return;
-      const s = spread ? 2 : 1;
-      const to = idx + dir * s;
-      if (to < 0 || to > count - 1 + (spread ? 1 : 0)) return;
-      const target = norm(Math.max(0, Math.min(to, count - 1)));
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return setIdx(target);
+      const to = view + dir;
+      if (to < 0 || to >= views.length) return;
+      const from = views[view];
+      const next = views[to];
+      const animate =
+        !window.matchMedia("(prefers-reduced-motion: reduce)").matches && (!spread || (from.length === 2 && next.length === 2));
+      if (!animate) {
+        // Cover and back page: a quick fade instead of a page turn.
+        const el = book.current;
+        el.classList.remove("fade");
+        void el.offsetWidth;
+        el.classList.add("fade");
+        return setView(to);
+      }
       busy.current = true;
       const leaf = document.createElement("div");
       leaf.className = "leaf";
       if (dir > 0) {
         leaf.style.left = spread ? "50%" : "0";
         leaf.style.transformOrigin = "left center";
-        leaf.innerHTML = `<div class="face">${pg(idx)}</div><div class="face back">${spread ? pg(target - 1) : BLANK}</div>`;
-        right.current!.innerHTML = pg(target);
+        leaf.innerHTML = spread
+          ? `<div class="face">${pg(from[1])}</div><div class="face back">${pg(next[0])}</div>`
+          : `<div class="face">${pg(from[0])}</div><div class="face back">${BLANK}</div>`;
+        right.current!.innerHTML = pg(spread ? next[1] : next[0]);
       } else {
         leaf.style.left = "0";
         leaf.style.transformOrigin = spread ? "right center" : "left center";
         if (spread) {
-          leaf.innerHTML = `<div class="face">${pg(idx - 1)}</div><div class="face back">${pg(target)}</div>`;
-          left.current!.innerHTML = target === 0 ? INSIDE_COVER : pg(target - 1);
+          leaf.innerHTML = `<div class="face">${pg(from[0])}</div><div class="face back">${pg(next[1])}</div>`;
+          left.current!.innerHTML = pg(next[0]);
         } else {
-          leaf.innerHTML = `<div class="face">${pg(target)}</div>`;
+          leaf.innerHTML = `<div class="face">${pg(next[0])}</div>`;
           leaf.style.transform = "rotateY(-180deg)";
         }
       }
@@ -153,12 +190,12 @@ export default function Flipbook({ resource }: { resource: Resource }) {
         finished = true;
         leaf.remove();
         busy.current = false;
-        setIdx(target);
+        setView(to);
       };
       leaf.addEventListener("transitionend", done, { once: true });
       setTimeout(done, 900);
     },
-    [pages, spread, idx, count, norm, pg],
+    [pages, spread, view, views, pg],
   );
 
   useEffect(() => {
@@ -172,14 +209,14 @@ export default function Flipbook({ resource }: { resource: Resource }) {
 
   useEffect(() => () => window.speechSynthesis?.cancel(), []);
 
-  // Full-screen reading: the browser's full screen where it exists, and a page-filling
-  // overlay everywhere (iPhones don't allow full screen for page elements).
+  // Full page keeps the site's menu and the breadcrumbs in view; full screen uses the
+  // browser's full screen (with a page-filling fallback, since iPhones don't offer it).
   useEffect(() => {
     const sync = () => {
-      if (!document.fullscreenElement) setFull(false);
+      if (!document.fullscreenElement) setMode((m) => (m === "screen" ? "normal" : m));
     };
     const esc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setFull(false);
+      if (e.key === "Escape") setMode("normal");
     };
     document.addEventListener("fullscreenchange", sync);
     window.addEventListener("keydown", esc);
@@ -190,21 +227,23 @@ export default function Flipbook({ resource }: { resource: Resource }) {
   }, []);
 
   useEffect(() => {
-    document.body.style.overflow = full ? "hidden" : "";
+    const measure = () => setTop(Math.max(0, document.querySelector("nav")?.getBoundingClientRect().bottom ?? 0));
+    if (mode === "page") {
+      window.scrollTo({ top: 0 });
+      measure();
+      window.addEventListener("resize", measure);
+    }
+    document.body.style.overflow = mode === "normal" ? "" : "hidden";
     return () => {
+      window.removeEventListener("resize", measure);
       document.body.style.overflow = "";
     };
-  }, [full]);
+  }, [mode]);
 
-  function toggleFull() {
-    const el = reader.current;
-    if (!full) {
-      setFull(true);
-      el?.requestFullscreen?.().catch(() => undefined);
-    } else {
-      setFull(false);
-      if (document.fullscreenElement) document.exitFullscreen().catch(() => undefined);
-    }
+  function open(next: Mode) {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => undefined);
+    setMode(next);
+    if (next === "screen") reader.current?.requestFullscreen?.().catch(() => undefined);
   }
 
   function listen() {
@@ -214,8 +253,7 @@ export default function Flipbook({ resource }: { resource: Resource }) {
         synth.cancel();
         return setSpeaking(false);
       }
-      const visible = spread ? [idx - 1, idx] : [idx];
-      const text = visible.map((i) => pages?.[i]?.text ?? "").filter(Boolean).join(". ");
+      const text = cur.map((i) => pages?.[i]?.text ?? "").filter(Boolean).join(". ");
       if (!text.trim()) return;
       const u = new SpeechSynthesisUtterance(text);
       u.lang = "en-GB";
@@ -229,42 +267,68 @@ export default function Flipbook({ resource }: { resource: Resource }) {
   }
 
   let tx = 0;
+  const shown = cur.filter((i) => i >= 0);
   const label = !pages
     ? progress
-    : spread
-      ? idx === 0
+    : shown.length === 2
+      ? `Pages ${shown[0] + 1}–${shown[1] + 1} of ${count}`
+      : view === 0 && count > 1
         ? `Cover · ${count} pages`
-        : `Pages ${idx}–${Math.min(idx + 1, count)} of ${count}`
-      : `Page ${idx + 1} of ${count}`;
+        : `Page ${shown[0] + 1} of ${count}`;
 
   const media: Media[] = [
     ...(resource.media ?? []),
     ...(resource.samplePages ?? []).flatMap((p) => (p.video ? [p.video] : [])),
   ].filter((m, i, a) => a.findIndex((x) => x.url === m.url) === i);
 
+  const ICON_OPEN = <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />;
+
   return (
-    <section ref={reader} className={`reader${full ? " full" : ""}`} aria-label={`${resource.title} flipbook`}>
+    <section
+      ref={reader}
+      className={`reader${mode === "screen" ? " full" : ""}${mode === "page" ? " fullpage" : ""}`}
+      style={mode === "page" ? { top, ["--top" as string]: `${top}px` } : undefined}
+      aria-label={`${resource.title} flipbook`}
+    >
+      <div className="crumbs" role="navigation" aria-label="Breadcrumb">
+        <Link href="/">Home</Link>
+        <span aria-hidden="true">›</span>
+        <Link href="/library">Resources</Link>
+        <span aria-hidden="true">›</span>
+        <span aria-current="page">{resource.title}</span>
+      </div>
       <div className="mbar">
         <h3>{resource.title}{resource.subtitle ? `, ${resource.subtitle}` : ""}</h3>
         <span aria-live="polite">{label}</span>
         <button className="btn" onClick={listen} disabled={!pages}>{speaking ? "Stop" : "Listen"}</button>
         {resource.pdfUrl && <a className="btn" href={`${resource.pdfUrl}?dl=`}>Download PDF</a>}
-        <button className="btn pri fullbtn" onClick={toggleFull} aria-pressed={full}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            {full ? <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /> : <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />}
-          </svg>
-          {full ? "Exit full screen" : "Full screen"}
-        </button>
+        {mode === "normal" ? (
+          <>
+            <button className="btn fullbtn" onClick={() => open("page")}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">{ICON_OPEN}</svg>
+              Full page
+            </button>
+            <button className="btn pri fullbtn" onClick={() => open("screen")}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M8 10V8h2M16 10V8h-2M8 14v2h2M16 14v2h-2" /></svg>
+              Full screen
+            </button>
+          </>
+        ) : (
+          <button className="btn pri fullbtn closebtn" onClick={() => open("normal")} aria-label="Close full page">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            Close
+          </button>
+        )}
       </div>
       <div className="stage">
-        <button className="turn prev" onClick={() => flip(-1)} disabled={!pages || idx === 0} aria-label="Previous page">
+        <button className="turn prev" onClick={() => flip(-1)} disabled={!pages || view === 0} aria-label="Previous page">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
         </button>
-        <button className="turn next" onClick={() => flip(1)} disabled={!pages || idx >= count - 1} aria-label="Next page">
+        <button className="turn next" onClick={() => flip(1)} disabled={!pages || view >= views.length - 1} aria-label="Next page">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
         </button>
         <div
-          className={`book${spread ? "" : " single"}`}
+          className={`book${spread ? "" : " single"}${solo ? " solo" : ""}`}
           ref={book}
           style={{ ["--ar" as string]: String(ratio * 2), ["--ar1" as string]: String(ratio) }}
           onTouchStart={(e) => (tx = e.touches[0].clientX)}
@@ -273,15 +337,15 @@ export default function Flipbook({ resource }: { resource: Resource }) {
             if (Math.abs(d) > 40) flip(d < 0 ? 1 : -1);
           }}
         >
-          <div className="pg L" ref={left} style={{ display: spread ? "" : "none" }} />
+          <div className="pg L" ref={left} style={{ display: spread && !solo ? "" : "none" }} />
           <div className="pg R" ref={right}>
             {!pages && <div className="loading">{progress}</div>}
           </div>
         </div>
       </div>
       <div className="mfoot">
-        <button className="btn" onClick={() => flip(-1)} disabled={!pages || idx === 0}>Previous</button>
-        <button className="btn pri" onClick={() => flip(1)} disabled={!pages || idx >= count - 1}>Next page</button>
+        <button className="btn" onClick={() => flip(-1)} disabled={!pages || view === 0}>Previous</button>
+        <button className="btn pri" onClick={() => flip(1)} disabled={!pages || view >= views.length - 1}>Next page</button>
       </div>
       {media.length > 0 && (
         <div className="medialist">
