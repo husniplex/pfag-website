@@ -405,3 +405,19 @@ footer a.dir{color:var(--gold);font-weight:600}
 @media(max-width:900px){.portal .hero h1{font-size:clamp(24px,7.4vw,60px)}}
 @media(max-width:700px){.hero .kicker{font-size:12px;letter-spacing:.05em;padding:7px 12px;margin-right:60px}}
 @media(max-width:700px){.hero .kicker{font-size:9.8px;letter-spacing:.01em;margin-right:0;white-space:nowrap;padding:7px 11px;gap:8px}.hero .kicker .live{width:8px;height:8px}.portal .hero-pause{top:auto;bottom:20px;right:16px}}
+/* flipbook: cover and back page on their own, breadcrumbs, in-site full page */
+.book.solo .pg.R{right:25%;width:50%;border-radius:10px;box-shadow:0 18px 40px -20px #0007}
+.book.fade{animation:bookfade .35s ease}
+@keyframes bookfade{from{opacity:.25}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.book.fade{animation:none}}
+.crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;color:var(--mut)}
+.crumbs a{color:var(--mut);text-decoration:none}.crumbs a:hover{color:var(--ink);text-decoration:underline}
+.crumbs [aria-current]{color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60ch}
+.reader.fullpage{position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--bg);min-height:0;padding:12px max(2vw,10px) 14px;overflow:hidden}
+.reader.fullpage .mfoot,.reader.fullpage .medialist{display:none}
+.reader.fullpage .stage{padding-inline:76px}
+.reader.fullpage .book{width:min(100%,calc((100svh - var(--top,0px) - 150px)*var(--ar,1.42)))}
+.reader.fullpage .book.single{width:min(100%,calc((100svh - var(--top,0px) - 150px)*var(--ar1,.71)))}
+.reader.full .crumbs a,.reader.full .crumbs{color:#c6d3cb}.reader.full .crumbs [aria-current]{color:#fff}
+.closebtn svg{stroke-width:2.6}
+@media(max-width:600px){.reader.fullpage .stage{padding-inline:0}}
