@@ -42,7 +42,9 @@ function samplePages(r: Resource): Page[] {
 async function pdfPages(url: string, onProgress: (n: number, total: number) => void): Promise<{ pages: Page[]; ratio: number }> {
   const pdfjs = await import("pdfjs-dist");
   pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
-  const doc = await pdfjs.getDocument({ url }).promise;
+  // WordPress files are read through this site's /wp-uploads/ path, because the old server blocks cross-site reads.
+  const src = url.includes("/wp-content/uploads/") && !url.startsWith(location.origin) ? `/wp-uploads/${url.split("/wp-content/uploads/")[1]}` : url;
+  const doc = await pdfjs.getDocument({ url: src }).promise;
   const total = Math.min(doc.numPages, 200);
   const pages: Page[] = [];
   let ratio = 0.71;
