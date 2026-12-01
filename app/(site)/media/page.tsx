@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { getGalleries, getSettings } from "@/lib/content";
+import PhotoArchive from "@/components/PhotoArchive";
+import { getGalleries, getPhotoArchive, getSettings } from "@/lib/content";
 
 export const metadata: Metadata = { title: "Media" };
 export const revalidate = 60;
@@ -11,7 +12,7 @@ function youtubeId(url: string): string | null {
 }
 
 export default async function MediaPage() {
-  const [settings, galleries] = await Promise.all([getSettings(), getGalleries()]);
+  const [settings, galleries, archive] = await Promise.all([getSettings(), getGalleries(), getPhotoArchive()]);
   const videos = (settings.featuredVideos ?? []).map((v) => ({ ...v, id: youtubeId(v.url) })).filter((v) => v.id);
   return (
     <>
@@ -41,9 +42,10 @@ export default async function MediaPage() {
           </div>
         </div>
       </section>
-      <section className="band lib">
+      <section className="band lib" id="photos">
         <div className="wrap">
-          <div className="head"><h2>Photo galleries</h2></div>
+          <div className="head"><h2>Photo gallery</h2></div>
+          {archive.length > 0 && <PhotoArchive months={archive} />}
           {galleries.length ? (
             galleries.map((g) => (
               <div key={g.slug} id={g.slug} style={{ marginBottom: 40 }}>
@@ -58,7 +60,7 @@ export default async function MediaPage() {
                 </div>
               </div>
             ))
-          ) : (
+          ) : archive.length ? null : (
             <p className="lede">Photo galleries from PFAG events will appear here. See the latest photos on Instagram meanwhile.</p>
           )}
         </div>

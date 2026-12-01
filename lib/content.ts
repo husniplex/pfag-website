@@ -3,7 +3,7 @@ import { createClient } from "next-sanity";
 import { apiVersion, dataset, projectId, sanityConfigured } from "@/sanity/env";
 import { samplePages, samplePosts, sampleResources, sampleSettings } from "./sample";
 import type { Gallery, Page, Person, PfagEvent, Post, Resource, Settings } from "./types";
-import { wpAboutPage, wpPost, wpPosts, wpResources } from "./wordpress";
+import { type GalleryMonth, wpAboutPage, wpGallery, wpPost, wpPosts, wpResources } from "./wordpress";
 
 const client = sanityConfigured
   ? createClient({
@@ -123,4 +123,9 @@ export async function getGalleries(): Promise<Gallery[]> {
     `*[_type == "gallery" && defined(slug.current)] | order(date desc)[0...24]{"slug": slug.current, title, date, "images": images[]{"url": asset->url, caption}}`,
   );
   return rows ?? [];
+}
+
+/** The photo archive from the current site, grouped by year and month. */
+export async function getPhotoArchive(): Promise<GalleryMonth[]> {
+  return (await wpGallery()) ?? [];
 }
