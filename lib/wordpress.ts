@@ -203,3 +203,31 @@ export async function wpAboutPage(slug: string): Promise<WpPage | null> {
   if (slug === "organisational-chart") return { title, html: cleanHtml(orgChart(raw)) };
   return { title, html: cleanHtml(raw) };
 }
+
+export type GalleryPhoto = { full: string; thumb: string; caption?: string };
+export type GalleryMonth = { year: number; month: number; photos: GalleryPhoto[] };
+
+/**
+ * The photo gallery page on the current site (FooGallery albums), regrouped by the year
+ * and month each photo was uploaded, newest first. Duplicates across albums are dropped.
+ */
+export async function wpGallery(): Promise<GalleryMonth[] | null> {
+  const row = await wp<{ content: { rendered: string } }>(`/wp/v2/pages/1195&_fields=content`, 3600);
+  if (!row) return null;
+  const seen = new Set<string>();
+  const groups = new Map<string, GalleryMonth>();
+  const items = row.content.rendered.split(/<div class="fg-item\b/).slice(1);
+  for (const item of items) {
+    const href = /<a[^>]+href="([^"]+)"/.exec(item)?.[1];
+    if (!href) continue;
+    const path = /\/wp-content\/uploads\/(\d{4})\/(\d{2})\//.exec(href);
+    if (!path || seen.has(href)) continue;
+    seen.add(href);
+    const thumb = /data-src-fg="([^"]+)"/.exec(item)?.[1] ?? /\ssrc="(https?:[^"]+)"/.exec(item)?.[1] ?? href;
+    const caption = text(/<div class="fg-caption-inner">([\s\S]*?)<\/div>/.exec(item)?.[1] ?? "") || undefined;
+    const key = `${path[1]}-${path[2]}`;
+    if (!groups.has(key)) groups.set(key, { year: Number(path[1]), month: Number(path[2]), photos: [] });
+    groups.get(key)!.photos.push({ full: localUploads(href), thumb: localUploads(thumb), caption });
+  }
+  return [...groups.values()].sort((a, b) => b.year - a.year || b.month - a.month);
+}

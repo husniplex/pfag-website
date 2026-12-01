@@ -4,6 +4,16 @@ import type { NextConfig } from "next";
 const WP = (process.env.WP_BASE_URL ?? "https://pfag.com.gh").replace(/\/$/, "");
 const wpOn = WP !== "off";
 
+const OLD_PAGES: Record<string, string> = {
+  "1195": "/media#photos",
+  "1523": "/about/history",
+  "1524": "/about/values",
+  "1525": "/about/board-of-directors",
+  "3673": "/about/legends",
+  "1526": "/about/organisational-chart",
+  "1527": "/about/ten-reasons-to-join",
+};
+
 const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
@@ -18,13 +28,21 @@ const nextConfig: NextConfig = {
     return wpOn ? [{ source: "/wp-uploads/:path*", destination: `${WP}/wp-content/uploads/:path*` }] : [];
   },
   // Keep old WordPress links working after the switch.
+  // (Old page links look like pfag.com.gh/?page_id=1195.)
   async redirects() {
     return [
       { source: "/index.php/category/:path*", destination: "/news", permanent: true },
       { source: "/index.php/:slug((?!category)[^/]+)", destination: "/news/:slug", permanent: true },
       { source: "/index.php", destination: "/", permanent: true },
+      ...Object.entries(OLD_PAGES).map(([id, destination]) => ({
+        source: "/",
+        has: [{ type: "query" as const, key: "page_id", value: id }],
+        destination,
+        permanent: true,
+      })),
     ];
   },
 };
 
 export default nextConfig;
+
