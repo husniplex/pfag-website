@@ -5,7 +5,11 @@ import { clientIp, rateLimited } from "@/lib/rateLimit";
 
 export const runtime = "nodejs";
 
-const FIELDS = ["name", "phone", "email", "memberType", "club", "position", "country"] as const;
+const FIELDS = [
+  "name", "phone", "email", "memberType", "club", "position", "country",
+  // The full membership form (same fields as PFAG-Membership-Form.pdf)
+  "surname", "firstName", "dob", "address", "idNumber", "signature", "signedOn", "form",
+] as const;
 
 export async function POST(req: Request) {
   if (rateLimited(`apply:${clientIp(req)}`, 5, 10 * 60_000)) {
@@ -19,6 +23,9 @@ export async function POST(req: Request) {
   if (!data.name || !/^[+\d][\d\s-]{8,}$/.test(data.phone) || !body.consent) {
     return NextResponse.json({ error: "Please complete your name, phone number and consent." }, { status: 400 });
   }
+  if (data.form === "membership-form" && (!data.surname || !data.firstName || !/^\d{4}-\d{2}-\d{2}$/.test(data.dob) || !data.memberType || !body.conditions || !data.signature)) {
+    return NextResponse.json({ error: "Please complete every required part of the membership form." }, { status: 400 });
+  }
   if (data.email && !/^\S+@\S+\.\S+$/.test(data.email)) {
     return NextResponse.json({ error: "That email address looks incomplete." }, { status: 400 });
   }
@@ -31,7 +38,7 @@ export async function POST(req: Request) {
     );
   }
   try {
-    await callMemberApi("apply", { ...data, source: "website" });
+    await callMemberApi("apply", { ...data, conditionsAgreed: Boolean(body.conditions), source: "website" });
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("Apply failed", err);

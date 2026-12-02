@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { CATEGORIES } from "./MembershipForm";
 
 type State = { kind: "idle" } | { kind: "sending" } | { kind: "done"; name: string } | { kind: "error"; message: string };
 
@@ -47,6 +48,7 @@ export default function JoinForm() {
   return (
     <form id="join" noValidate onSubmit={submit}>
       <h3>Apply to join</h3>
+      <p className="hint">Quick application. For the full PFAG membership form, <a href="/membership#join">open it here</a>.</p>
       <div className="row2">
         <label>Full name<input name="name" id="f-name" autoComplete="name" required /></label>
         <label>Phone (WhatsApp)<input name="phone" id="f-phone" type="tel" autoComplete="tel" placeholder="+233 24 000 0000" required /></label>
@@ -55,7 +57,7 @@ export default function JoinForm() {
       <div className="row2">
         <label>Member type
           <select name="memberType" id="f-type">
-            <option>Local professional</option><option>Playing abroad</option><option>Former professional</option><option>Women&apos;s football</option>
+            {CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.value} ({c.fee})</option>)}
           </select>
         </label>
         <label>Current or last club<input name="club" id="f-club" /></label>
