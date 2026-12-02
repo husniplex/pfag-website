@@ -1,22 +1,26 @@
 import type { Metadata } from "next";
-import JoinForm from "@/components/JoinForm";
+import MembershipForm from "@/components/MembershipForm";
 import Tiers from "@/components/Tiers";
+import { WP_BASE } from "@/lib/wordpress";
 
 export const metadata: Metadata = { title: "Membership" };
 
 export default function MembershipPage() {
+  const pdfUrl = WP_BASE ? "/wp-uploads/2015/07/PFAG-Membership-Form.pdf" : undefined;
   return (
     <section className="band">
-      <div className="wrap mem">
-        <div>
-          <h1 style={{ fontSize: "clamp(32px,5vw,52px)" }}>Join the players&apos; union</h1>
-          <p className="lede">
-            Every professional footballer in Ghana can join: local and international, current and former. Your application goes
-            straight to the PFAG membership team, and the same record powers the PFAG App.
-          </p>
+      <div className="wrap">
+        <div className="mem-intro">
+          <div>
+            <h1 style={{ fontSize: "clamp(32px,5vw,52px)" }}>Join the players&apos; union</h1>
+            <p className="lede">
+              Every professional footballer in Ghana can join: local and international, current and former. Fill in the PFAG
+              membership form below. It goes straight to the PFAG membership team, and the same record powers the PFAG App.
+            </p>
+          </div>
           <Tiers />
         </div>
-        <JoinForm />
+        <MembershipForm pdfUrl={pdfUrl} />
       </div>
     </section>
   );

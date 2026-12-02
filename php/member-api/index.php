@@ -111,7 +111,9 @@ if ($action === 'verify') {
 }
 
 if ($action === 'apply') {
-    $fields = ['name', 'phone', 'email', 'memberType', 'club', 'position', 'country', 'source'];
+    $fields = ['name', 'phone', 'email', 'memberType', 'club', 'position', 'country', 'source',
+        // Full membership form (PFAG-Membership-Form.pdf)
+        'surname', 'firstName', 'dob', 'address', 'idNumber', 'signature', 'signedOn'];
     $data = [];
     foreach ($fields as $f) {
         $data[$f] = mb_substr(trim((string) ($input[$f] ?? '')), 0, 200);
@@ -130,16 +132,31 @@ if ($action === 'apply') {
         position VARCHAR(40) NULL,
         country VARCHAR(100) NULL,
         source VARCHAR(40) NULL,
+        surname VARCHAR(100) NULL,
+        first_name VARCHAR(100) NULL,
+        date_of_birth DATE NULL,
+        address VARCHAR(200) NULL,
+        id_number VARCHAR(60) NULL,
+        conditions_agreed TINYINT(1) NOT NULL DEFAULT 0,
+        signature VARCHAR(200) NULL,
+        signed_on DATE NULL,
         status VARCHAR(20) NOT NULL DEFAULT 'new',
         created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
     ) CHARACTER SET utf8mb4");
-    $stmt = $pdo->prepare("INSERT INTO $table (name, phone, email, member_type, club, position, country, source)
-        VALUES (:name, :phone, :email, :memberType, :club, :position, :country, :source)");
+    $date = static fn(string $d): ?string => preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) ? $d : null;
+    $stmt = $pdo->prepare("INSERT INTO $table (name, phone, email, member_type, club, position, country, source,
+            surname, first_name, date_of_birth, address, id_number, conditions_agreed, signature, signed_on)
+        VALUES (:name, :phone, :email, :memberType, :club, :position, :country, :source,
+            :surname, :firstName, :dob, :address, :idNumber, :conditions, :signature, :signedOn)");
     $stmt->execute([
         ':name' => $data['name'], ':phone' => $data['phone'], ':email' => $data['email'] ?: null,
         ':memberType' => $data['memberType'] ?: null, ':club' => $data['club'] ?: null,
         ':position' => $data['position'] ?: null, ':country' => $data['country'] ?: null,
         ':source' => $data['source'] ?: 'website',
+        ':surname' => $data['surname'] ?: null, ':firstName' => $data['firstName'] ?: null,
+        ':dob' => $date($data['dob']), ':address' => $data['address'] ?: null,
+        ':idNumber' => $data['idNumber'] ?: null, ':conditions' => !empty($input['conditionsAgreed']) ? 1 : 0,
+        ':signature' => $data['signature'] ?: null, ':signedOn' => $date($data['signedOn']),
     ]);
     respond(201, ['ok' => true]);
 }
