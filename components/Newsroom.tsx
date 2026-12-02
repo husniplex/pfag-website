@@ -3,9 +3,7 @@ import Link from "next/link";
 import { formatDate } from "@/components/NewsGrid";
 import type { Post } from "@/lib/types";
 
-const BARS = ["var(--red)", "var(--gold)", "var(--pitch)"];
-
-/** Broadcast newsroom: a lead story and a running order of headlines. */
+/** Newsroom: the newest story large on the left, the next four as a 2×2 grid of cards. */
 export default function Newsroom({ posts }: { posts: Post[] }) {
   const [lead, ...rest] = posts;
   if (!lead) return null;
@@ -27,17 +25,24 @@ export default function Newsroom({ posts }: { posts: Post[] }) {
           {lead.publishedAt && <small>{formatDate(lead.publishedAt)}</small>}
         </div>
       </Link>
-      <ol className="running">
-        {rest.map((p, i) => (
-          <li key={p.slug} style={{ ["--bar" as string]: BARS[i % BARS.length] }}>
-            <Link href={`/news/${p.slug}`}>
-              <span className="when">{p.publishedAt ? formatDate(p.publishedAt) : p.category}</span>
+      <div className="minis">
+        {rest.slice(0, 4).map((p) => (
+          <Link key={p.slug} className="mini" href={`/news/${p.slug}`}>
+            <div className="mini-img">
+              {p.imageUrl ? (
+                <Image src={p.imageUrl} alt={p.imageAlt || ""} fill sizes="(max-width: 900px) 50vw, 20vw" />
+              ) : (
+                <div className="lead-fallback" aria-hidden="true" />
+              )}
+            </div>
+            <div className="mini-copy">
+              <span className="cat">{p.category}</span>
               <b>{p.title}</b>
-              <span className="tag">{p.category}</span>
-            </Link>
-          </li>
+              {p.publishedAt && <small>{formatDate(p.publishedAt)}</small>}
+            </div>
+          </Link>
         ))}
-      </ol>
+      </div>
     </div>
   );
 }
