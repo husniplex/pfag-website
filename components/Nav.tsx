@@ -34,10 +34,9 @@ const LINKS: Item[] = [
   },
   { href: "/news", label: "News" },
   {
-    href: "/library",
+    href: "/newsletters",
     label: "Resources",
     sub: [
-      { href: "/library", label: "All resources" },
       { href: "/newsletters", label: "Newsletters" },
       { href: "/reports", label: "Reports" },
       { href: "/forms", label: "Forms" },

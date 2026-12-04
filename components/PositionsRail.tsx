@@ -5,7 +5,7 @@ const PLAYERS = [
   { pos: "W", label: "Former pros", href: "/membership#former", x: 20, y: 25, c: "#fff" },
   { pos: "AM", label: "Events", href: "/events", x: 76, y: 31, c: "var(--red)" },
   { pos: "CM", label: "News", href: "/news", x: 32, y: 47, c: "var(--red)" },
-  { pos: "CM", label: "Resource library", href: "/library", x: 68, y: 51, c: "var(--red)" },
+  { pos: "CM", label: "Resources", href: "/newsletters", x: 68, y: 51, c: "var(--red)" },
   { pos: "LB", label: "Playing in Ghana", href: "/membership#local", x: 18, y: 70, c: "#fff" },
   { pos: "CB", label: "Membership", href: "/membership", x: 50, y: 74, c: "#fff" },
   { pos: "RB", label: "Playing abroad", href: "/membership#abroad", x: 82, y: 70, c: "#fff" },

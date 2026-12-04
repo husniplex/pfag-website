@@ -34,6 +34,7 @@ const nextConfig: NextConfig = {
       { source: "/index.php/category/:path*", destination: "/news", permanent: true },
       { source: "/index.php/:slug((?!category)[^/]+)", destination: "/news/:slug", permanent: true },
       { source: "/index.php", destination: "/", permanent: true },
+      { source: "/library", destination: "/newsletters", permanent: false },
       ...Object.entries(OLD_PAGES).map(([id, destination]) => ({
         source: "/",
         has: [{ type: "query" as const, key: "page_id", value: id }],
