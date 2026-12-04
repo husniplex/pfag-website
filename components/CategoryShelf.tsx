@@ -6,21 +6,20 @@ const OTHERS = [
   { href: "/newsletters", label: "Newsletters" },
   { href: "/reports", label: "Reports" },
   { href: "/forms", label: "Forms" },
-  { href: "/library", label: "All resources" },
 ];
 
 export default async function CategoryShelf({ category, title, lede }: { category: string; title: string; lede: string }) {
   const resources = (await getResources()).filter((r) => r.category === category);
   return (
     <>
-      <div className="pagehead wrap">
+      <div className="pagehead wrap compact">
         <div className="crumbs" role="navigation" aria-label="Breadcrumb">
-          <Link href="/">Home</Link> › <Link href="/library">Resources</Link> › <span aria-current="page">{title}</span>
+          <Link href="/">Home</Link> › <span>Resources</span> › <span aria-current="page">{title}</span>
         </div>
         <h1>{title}</h1>
         <p className="lede">{lede}</p>
       </div>
-      <section className="band" style={{ paddingTop: 24 }}>
+      <section className="band" style={{ paddingTop: 16 }}>
         <div className="wrap">
           {resources.length ? (
             <Shelf resources={resources} filters={false} />

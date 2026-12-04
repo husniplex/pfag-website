@@ -293,7 +293,7 @@ export default function Flipbook({ resource }: { resource: Resource }) {
       <div className="crumbs" role="navigation" aria-label="Breadcrumb">
         <Link href="/">Home</Link>
         <span aria-hidden="true">›</span>
-        <Link href="/library">Resources</Link>
+        <Link href={({ Reports: "/reports", Forms: "/forms" } as Record<string, string>)[resource.category] ?? "/newsletters"}>{resource.category || "Resources"}</Link>
         <span aria-hidden="true">›</span>
         <span aria-current="page">{resource.title}</span>
       </div>
