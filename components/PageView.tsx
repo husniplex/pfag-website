@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PortableText } from "@portabletext/react";
+import TeamDirectory from "@/components/TeamDirectory";
 import { getPeople } from "@/lib/content";
 import { sanitizeLegacyHtml } from "@/lib/sanitize";
 import type { Page } from "@/lib/types";
@@ -16,13 +17,13 @@ export default async function PageView({ page }: { page: Page }) {
           // eslint-disable-next-line @next/next/no-img-element
           <img className="hero-img" src={`${page.imageUrl}?w=1400&auto=format`} alt={page.imageAlt ?? ""} />
         )}
-        {!(page.profiles || page.gallery) || page.legacyHtml ? (
+        {!(page.profiles || page.gallery || page.teams) || page.legacyHtml ? (
         <div className="body">
           {Array.isArray(page.body) && page.body.length > 0 ? (
             <PortableText value={page.body as never} />
           ) : page.legacyHtml ? (
             <div dangerouslySetInnerHTML={{ __html: sanitizeLegacyHtml(page.legacyHtml) }} />
-          ) : page.profiles || page.gallery ? null : (
+          ) : page.profiles || page.gallery || page.teams ? null : (
             <p>{page.summary}</p>
           )}
         </div>
@@ -47,6 +48,11 @@ export default async function PageView({ page }: { page: Page }) {
               </article>
             ))}
           </div>
+        </section>
+      )}
+      {page.teams && page.teams.length > 0 && (
+        <section className="band" style={{ paddingTop: 0 }}>
+          <div className="wrap"><TeamDirectory teams={page.teams} /></div>
         </section>
       )}
       {page.gallery && page.gallery.length > 0 && (
