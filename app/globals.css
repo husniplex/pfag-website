@@ -577,3 +577,21 @@ a.chip:hover{color:var(--ink);border-color:var(--ink)}
 }
 .submenu a,.submenu a:focus{background:transparent;color:var(--mut);box-shadow:none}
 .submenu a:hover,.submenu a:focus-visible{background:var(--gold);color:#0a0a0a}
+
+/* resource shelf: full first pages, 2 across, centred, 6 per page */
+.shelfwrap{max-width:920px;margin:0 auto;scroll-margin-top:calc(var(--navh) + 20px)}
+.shelfwrap .filters{justify-content:center;margin-bottom:28px}
+.shelfwrap .shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 36px}
+.pdfcover{aspect-ratio:1/1.414;border-radius:6px;overflow:hidden;background:#fff;box-shadow:0 1px 0 var(--line),0 24px 40px -22px #0d1a1299;transition:transform .25s,box-shadow .25s}
+.pdfcover img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+.pdfcover .cover{height:100%;aspect-ratio:auto;border-radius:0;padding:28px}
+.pdfcover .cover b{font-size:28px}
+.pdfcover.loading{background:linear-gradient(100deg,var(--s2) 30%,#fff 50%,var(--s2) 70%) 0 0/300% 100%;animation:shimmer 1.4s linear infinite}
+@keyframes shimmer{to{background-position:-150% 0}}
+.doc:hover .pdfcover,.doc:focus-visible .pdfcover{transform:translateY(-6px);box-shadow:0 1px 0 var(--line),0 32px 50px -24px #0d1a12aa}
+.doc-meta{display:flex;flex-direction:column;gap:4px}
+.doc-meta b{font:700 19px/1.25 var(--font-display),sans-serif;color:var(--ink)}
+.pager{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:40px}
+.pager .chip:disabled{opacity:.4;cursor:default}
+@media(max-width:560px){.shelfwrap .shelf{grid-template-columns:1fr;gap:32px}.pdfcover .cover b{font-size:22px}}
+@media(prefers-reduced-motion:reduce){.pdfcover.loading{animation:none}}

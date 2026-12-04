@@ -27,7 +27,7 @@ export default async function CategoryShelf({ category, title, lede }: { categor
           ) : (
             <p className="lede">No {title.toLowerCase()} have been published yet. Check back soon.</p>
           )}
-          <div className="filters" style={{ marginTop: 32 }}>
+          <div className="filters" style={{ marginTop: 40, justifyContent: "center" }}>
             {OTHERS.filter((o) => o.label !== title).map((o) => (
               <Link key={o.href} className="chip" href={o.href}>{o.label}</Link>
             ))}
