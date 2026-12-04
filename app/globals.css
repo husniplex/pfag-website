@@ -541,3 +541,26 @@ nav .logo img{height:84px}
 .pm-close svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4}
 .staff-card.static{cursor:default}.staff-card.static:hover{transform:none;box-shadow:0 10px 24px -20px #0d1a1266}
 .staff-more{margin-top:auto;padding:10px 14px 0;font-size:13px;font-weight:600;color:var(--pitch)}
+/* main menu with dropdown submenus */
+ul.links{list-style:none;margin:0 0 0 auto;padding:0;align-items:center}
+.links li{position:relative}
+.links .top{display:flex;align-items:center}
+.links .has-sub .top a{padding-right:4px}
+.sub-toggle{background:none;border:0;padding:8px 6px 8px 0;cursor:pointer;color:var(--mut);display:grid;place-items:center}
+.sub-toggle svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;transition:transform .2s}
+.submenu{list-style:none;margin:0;padding:8px;position:absolute;top:100%;left:0;min-width:230px;background:var(--s1);border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:0 0 12px 12px;box-shadow:0 18px 40px -16px #0d1a1255;opacity:0;visibility:hidden;transform:translateY(6px);transition:opacity .15s,transform .15s,visibility .15s;z-index:30}
+.submenu a{display:block;padding:9px 12px;border-radius:8px;white-space:nowrap;font-size:15px}
+.submenu a:hover{background:var(--s2);color:var(--pitch)}
+@media(min-width:1081px){
+ .has-sub:hover .submenu,.has-sub:focus-within .submenu,.has-sub.show .submenu{opacity:1;visibility:visible;transform:none}
+ .has-sub:hover .sub-toggle svg,.has-sub.show .sub-toggle svg{transform:rotate(180deg)}
+}
+@media(max-width:1080px){
+ ul.links{align-items:stretch;max-height:calc(100svh - var(--navh));overflow:auto}
+ .links .top{justify-content:space-between}
+ .links .top a{flex:1}
+ .sub-toggle{padding:10px 12px}
+ .submenu{position:static;opacity:1;visibility:visible;transform:none;box-shadow:none;border:0;border-left:3px solid var(--gold);border-radius:0;margin:0 0 6px 12px;padding:0 0 0 8px;display:none;min-width:0}
+ .has-sub.show .submenu{display:block}
+ .has-sub.show .sub-toggle svg{transform:rotate(180deg)}
+}
