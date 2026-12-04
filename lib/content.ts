@@ -92,7 +92,7 @@ export async function getPage(slug: string): Promise<Page | null> {
   // Until the About pages are written in the Studio, show the text and photos from the current site.
   const wp = sample ? await wpAboutPage(slug) : null;
   if (sample && wp) {
-    return { ...sample, people: "None", legacyHtml: wp.html || undefined, profiles: wp.people, gallery: wp.gallery };
+    return { ...sample, people: "None", legacyHtml: wp.html || undefined, profiles: wp.people, gallery: wp.gallery, teams: wp.teams };
   }
   return sample;
 }

@@ -57,6 +57,8 @@ export type Page = {
   people?: "None" | "Board" | "Staff" | "Legends";
   /** Imported from the old site: board members with photos and biographies. */
   profiles?: { name: string; role?: string; photo?: string; bio: string[] }[];
+  /** Imported from the old site: the secretariat by team (organisational chart). */
+  teams?: { name: string; people: { name: string; role?: string; photo?: string; bio: string[] }[] }[];
   /** Imported from the old site: a photo gallery (PFAG Legends). */
   gallery?: string[];
 };

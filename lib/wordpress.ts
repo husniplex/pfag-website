@@ -131,7 +131,7 @@ export const WP_ABOUT_PAGES: Record<string, number> = {
 };
 
 export type WpPerson = NonNullable<Page["profiles"]>[number];
-export type WpPage = { title: string; html: string; people?: WpPerson[]; gallery?: string[] };
+export type WpPage = { title: string; html: string; people?: WpPerson[]; gallery?: string[]; teams?: Page["teams"] };
 
 const text = (h: string) => decodeEntities(h.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
 
@@ -177,6 +177,25 @@ function boardPeople(html: string): WpPerson[] {
     .filter((p) => p.name);
 }
 
+/** Organisational chart as data: each team with its staff (name, role, description). */
+function orgTeams(html: string): NonNullable<Page["teams"]> {
+  const teams: NonNullable<Page["teams"]> = [];
+  const re = /<p>\s*<strong>([^<]+)<\/strong>\s*<\/p>|<h4[^>]*>\s*<a[^>]*>([\s\S]*?)<\/a>\s*<\/h4>\s*<\/div>\s*<div[^>]*class="panel-collapse[^"]*"[^>]*>\s*<div class="panel-body">([\s\S]*?)<\/div>/gi;
+  for (const m of html.matchAll(re)) {
+    if (m[1]) {
+      teams.push({ name: text(m[1]).toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase()), people: [] });
+    } else if (m[2]) {
+      if (!teams.length) teams.push({ name: "Team", people: [] });
+      const [name, ...role] = text(m[2]).split(/\s+-\s+/);
+      const bio = text(m[3] ?? "");
+      // Some entries only repeat the name; treat those as having no description yet.
+      const hasBio = bio && bio.toLowerCase() !== name.trim().toLowerCase();
+      teams[teams.length - 1].people.push({ name: name.trim(), role: role.join(" - ").replace(/\s+/g, " ").trim() || undefined, bio: hasBio ? [bio] : [] });
+    }
+  }
+  return teams.filter((t) => t.people.length);
+}
+
 /** Organisational chart: team headings, then a fold-out entry for each person. */
 function orgChart(html: string) {
   return html
@@ -200,7 +219,10 @@ export async function wpAboutPage(slug: string): Promise<WpPage | null> {
   const title = decodeEntities(row.title.rendered);
   if (slug === "board-of-directors") return { title, html: "", people: boardPeople(raw) };
   if (slug === "legends") return { title, html: "", gallery: (raw.match(/<img[^>]+>/gi) ?? []).map(bestSrc) };
-  if (slug === "organisational-chart") return { title, html: cleanHtml(orgChart(raw)) };
+  if (slug === "organisational-chart") {
+    const teams = orgTeams(raw);
+    return teams.length ? { title, html: "", teams } : { title, html: cleanHtml(orgChart(raw)) };
+  }
   return { title, html: cleanHtml(raw) };
 }
 
