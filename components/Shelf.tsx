@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Resource } from "@/lib/types";
 
 export const COVER: Record<Resource["coverColor"], [string, string]> = {
@@ -14,6 +14,17 @@ export const COVER: Record<Resource["coverColor"], [string, string]> = {
 export default function Shelf({ resources, filters = true }: { resources: Resource[]; filters?: boolean }) {
   const cats = ["All", ...Array.from(new Set(resources.map((r) => r.category)))];
   const [cat, setCat] = useState("All");
+  // Menu links like /library#Newsletters open with that category selected.
+  useEffect(() => {
+    const fromHash = () => {
+      const h = decodeURIComponent(window.location.hash.slice(1));
+      if (h && cats.includes(h)) setCat(h);
+    };
+    fromHash();
+    window.addEventListener("hashchange", fromHash);
+    return () => window.removeEventListener("hashchange", fromHash);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cats.join("|")]);
   const shown = resources.filter((r) => cat === "All" || r.category === cat);
   return (
     <>
