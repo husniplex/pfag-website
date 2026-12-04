@@ -38,9 +38,9 @@ const LINKS: Item[] = [
     label: "Resources",
     sub: [
       { href: "/library", label: "All resources" },
-      { href: "/library#Newsletters", label: "Newsletters" },
-      { href: "/library#Reports", label: "Reports" },
-      { href: "/library#Forms", label: "Forms" },
+      { href: "/newsletters", label: "Newsletters" },
+      { href: "/reports", label: "Reports" },
+      { href: "/forms", label: "Forms" },
     ],
   },
   { href: "/events", label: "Events" },
@@ -90,7 +90,7 @@ export default function Nav() {
             l.sub ? (
               <li key={l.href} className={`has-sub${sub === l.href ? " show" : ""}`} onMouseLeave={() => setSub((s) => (s === l.href ? null : s))}>
                 <div className="top">
-                  <Link href={l.href} aria-current={current(l.href) ? "page" : undefined} onClick={close} onMouseEnter={() => setSub(l.href)}>
+                  <Link href={l.href} aria-current={current(l.href) || l.sub.some((x) => !x.href.includes("#") && current(x.href)) ? "page" : undefined} onClick={close} onMouseEnter={() => setSub(l.href)}>
                     {l.label}
                   </Link>
                   <button
