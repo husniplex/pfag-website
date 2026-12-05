@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { chunkText, LISTEN_LANGS, type ListenLang } from "@/lib/listen";
 import type { Media, Resource } from "@/lib/types";
 import { COVER } from "./Shelf";
 
@@ -69,6 +70,30 @@ async function pdfPages(url: string, onProgress: (n: number, total: number) => v
 
 type Mode = "normal" | "page" | "screen";
 
+/** A relaxed, unhurried reading pace (1 is the voice's own speed). */
+const PACE = 0.9;
+const PAUSE_MS = 450;
+
+type Clip = { src: string; spoken: string };
+
+function shownLabel(cur: number[]): string {
+  const p = cur.filter((i) => i >= 0).map((i) => i + 1);
+  return p.length === 2 ? `Pages ${p[0]}–${p[1]}` : `Page ${p[0] ?? 1}`;
+}
+
+/** A tenth of a second of silence, played on the Listen tap so phones allow the clips that follow. */
+function silence(): string {
+  const n = 800;
+  const b = new DataView(new ArrayBuffer(44 + n * 2));
+  const w = (o: number, t: string) => [...t].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+  w(0, "RIFF"); b.setUint32(4, 36 + n * 2, true); w(8, "WAVEfmt "); b.setUint32(16, 16, true);
+  b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, 8000, true); b.setUint32(28, 16000, true);
+  b.setUint16(32, 2, true); b.setUint16(34, 16, true); w(36, "data"); b.setUint32(40, n * 2, true);
+  return URL.createObjectURL(new Blob([b], { type: "audio/wav" }));
+}
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 /**
  * Two-page view: the cover and the back page sit on their own, the pages in
  * between open as spreads, like a printed magazine. Phones show one page at a time.
@@ -82,13 +107,16 @@ function buildViews(count: number, spread: boolean): number[][] {
   return v;
 }
 
-export default function Flipbook({ resource }: { resource: Resource }) {
+export default function Flipbook({ resource, voices = [] }: { resource: Resource; voices?: ListenLang[] }) {
   const [pages, setPages] = useState<Page[] | null>(resource.pdfUrl ? null : samplePages(resource));
   const [ratio, setRatio] = useState(0.71);
   const [progress, setProgress] = useState("Opening the book…");
   const [view, setView] = useState(0);
   const [spread, setSpread] = useState(true);
   const [speaking, setSpeaking] = useState(false);
+  const [lang, setLang] = useState<ListenLang>("eng");
+  const [listenNote, setListenNote] = useState("");
+  const [caption, setCaption] = useState("");
   const [mode, setMode] = useState<Mode>("normal");
   const [top, setTop] = useState(0);
   const busy = useRef(false);
@@ -246,24 +274,155 @@ export default function Flipbook({ resource }: { resource: Resource }) {
     if (next === "screen") reader.current?.requestFullscreen?.().catch(() => undefined);
   }
 
-  function listen() {
-    try {
-      const synth = window.speechSynthesis;
-      if (speaking) {
-        synth.cancel();
-        return setSpeaking(false);
+  // ---- Listen: reads the open pages aloud, then turns the page and carries on. ----
+  const audio = useRef<HTMLAudioElement | null>(null);
+  const session = useRef(0);
+  const clips = useRef(new Map<string, Promise<Clip>>());
+  const langName = LISTEN_LANGS.find((l) => l.id === lang)?.label ?? "English";
+  // English falls back to the device's own voice until the Ghanaian voices are switched on.
+  const deviceVoice = lang === "eng" && !voices.includes("eng");
+
+  useEffect(() => {
+    const saved = localStorage.getItem("pfag-listen-lang") as ListenLang | null;
+    if (saved && (saved === "eng" || voices.includes(saved))) setLang(saved);
+  }, [voices]);
+
+  const clip = useCallback(
+    (text: string, l: ListenLang): Promise<Clip> => {
+      const url = `/api/listen?lang=${l}&text=${encodeURIComponent(text)}`;
+      let p = clips.current.get(url);
+      if (!p) {
+        p = fetch(url).then(async (res) => {
+          if (!res.ok) throw new Error((await res.json().catch(() => null))?.error || "The voice service didn't answer.");
+          const spoken = decodeURIComponent(res.headers.get("x-spoken-text") ?? "");
+          return { src: URL.createObjectURL(await res.blob()), spoken };
+        });
+        p.catch(() => clips.current.delete(url));
+        clips.current.set(url, p);
       }
-      const text = cur.map((i) => pages?.[i]?.text ?? "").filter(Boolean).join(". ");
-      if (!text.trim()) return;
+      return p;
+    },
+    [],
+  );
+
+  const viewText = useCallback(
+    (v: number) => (views[v] ?? []).map((i) => pages?.[i]?.text ?? "").filter(Boolean).join(". "),
+    [views, pages],
+  );
+
+  function playClip(src: string, s: number): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const a = audio.current;
+      if (!a || session.current !== s) return resolve();
+      a.onended = () => resolve();
+      a.onerror = () => reject(new Error("This clip couldn't be played."));
+      a.onpause = () => session.current !== s && resolve();
+      a.src = src;
+      a.defaultPlaybackRate = PACE;
+      a.playbackRate = PACE;
+      a.preservesPitch = true;
+      a.play().catch(reject);
+    });
+  }
+
+  function sayOnDevice(text: string, s: number): Promise<void> {
+    return new Promise((resolve) => {
+      const synth = window.speechSynthesis;
+      if (!synth || session.current !== s) return resolve();
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = "en-GB";
-      u.onend = () => setSpeaking(false);
-      synth.cancel();
+      const list = synth.getVoices();
+      // Prefer a West African English voice where the device has one.
+      u.voice =
+        ["en-GH", "en-NG", "en-ZA", "en-KE", "en-GB"].map((c) => list.find((v) => v.lang.replace("_", "-") === c)).find(Boolean) ?? null;
+      u.lang = u.voice?.lang ?? "en-GB";
+      u.rate = PACE;
+      u.onend = () => resolve();
+      u.onerror = () => resolve();
       synth.speak(u);
-      setSpeaking(true);
-    } catch {
+    });
+  }
+
+  // Each time the open pages, the language or the play state change, start reading again from the top of the open pages.
+  const viewKey = cur.join(",");
+  useEffect(() => {
+    if (!speaking || !pages) return;
+    const s = ++session.current;
+    const pageLabel = shownLabel(cur);
+    (async () => {
+      const chunks = chunkText(viewText(view));
+      try {
+        if (!chunks.length) setListenNote(`Nothing to read on ${pageLabel.toLowerCase()}.`);
+        for (let i = 0; i < chunks.length; i++) {
+          if (session.current !== s) return;
+          if (deviceVoice) {
+            setListenNote(`Reading ${pageLabel.toLowerCase()} in English (this device's voice)`);
+            setCaption("");
+            await sayOnDevice(chunks[i], s);
+            continue;
+          }
+          setListenNote(`Preparing ${langName}…`);
+          const c = await clip(chunks[i], lang);
+          // Get the next piece (or the next page's first piece) ready while this one plays.
+          const next = chunks[i + 1] ?? chunkText(viewText(view + 1))[0];
+          if (next) clip(next, lang).catch(() => undefined);
+          if (session.current !== s) return;
+          setListenNote(`Reading ${pageLabel.toLowerCase()} in ${langName}`);
+          setCaption(lang === "eng" ? "" : c.spoken);
+          await playClip(c.src, s);
+          await wait(PAUSE_MS);
+        }
+        if (session.current !== s) return;
+        if (view < views.length - 1) {
+          await wait(PAUSE_MS);
+          if (session.current === s) flip(1);
+        } else {
+          setSpeaking(false);
+          setListenNote("Finished reading.");
+          setCaption("");
+        }
+      } catch (err) {
+        if (session.current !== s) return;
+        setSpeaking(false);
+        setCaption("");
+        setListenNote(err instanceof Error ? err.message : "Listening stopped.");
+      }
+    })();
+    return () => {
+      session.current++;
+      audio.current?.pause();
+      window.speechSynthesis?.cancel();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [speaking, pages, viewKey, view, lang]);
+
+  useEffect(
+    () => () => {
+      session.current++;
+      audio.current?.pause();
+      clips.current.forEach((p) => p.then((c) => URL.revokeObjectURL(c.src)).catch(() => undefined));
+    },
+    [],
+  );
+
+  function listen() {
+    if (speaking) {
       setSpeaking(false);
+      setListenNote("");
+      setCaption("");
+      return;
     }
+    // Start the audio from the tap itself, so phones let the later clips play.
+    if (!deviceVoice) {
+      audio.current ??= new Audio();
+      audio.current.src = silence();
+      audio.current.play().catch(() => undefined);
+    }
+    setSpeaking(true);
+  }
+
+  function pickLang(l: ListenLang) {
+    setLang(l);
+    localStorage.setItem("pfag-listen-lang", l);
   }
 
   let tx = 0;
@@ -300,7 +459,24 @@ export default function Flipbook({ resource }: { resource: Resource }) {
       <div className="mbar">
         <h3>{resource.title}{resource.subtitle ? `, ${resource.subtitle}` : ""}</h3>
         <span aria-live="polite">{label}</span>
-        <button className="btn" onClick={listen} disabled={!pages}>{speaking ? "Stop" : "Listen"}</button>
+        <div className="listen" role="group" aria-label="Listen to this document">
+          <select value={lang} onChange={(e) => pickLang(e.target.value as ListenLang)} aria-label="Language to listen in">
+            {LISTEN_LANGS.map((l) => {
+              const ready = l.id === "eng" || voices.includes(l.id);
+              return (
+                <option key={l.id} value={l.id} disabled={!ready}>
+                  {l.label}{ready ? "" : " (coming soon)"}
+                </option>
+              );
+            })}
+          </select>
+          <button className="btn" onClick={listen} disabled={!pages} aria-pressed={speaking}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              {speaking ? <rect x="7" y="7" width="10" height="10" rx="1" /> : <path d="M4 10v4h4l5 4V6L8 10zM16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11" />}
+            </svg>
+            {speaking ? "Stop" : "Listen"}
+          </button>
+        </div>
         {resource.pdfUrl && <a className="btn" href={`${resource.pdfUrl}?dl=`}>Download PDF</a>}
         {mode === "normal" ? (
           <>
@@ -320,6 +496,12 @@ export default function Flipbook({ resource }: { resource: Resource }) {
           </button>
         )}
       </div>
+      {(listenNote || caption) && (
+        <div className="listening" aria-live="polite">
+          {listenNote && <span>{listenNote}</span>}
+          {caption && <p lang={lang === "twi" ? "tw" : lang}>{caption}</p>}
+        </div>
+      )}
       <div className="stage">
         <button className="turn prev" onClick={() => flip(-1)} disabled={!pages || view === 0} aria-label="Previous page">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
