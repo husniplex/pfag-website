@@ -10,6 +10,7 @@ a public PDF flipbook library, the Ask PFAG assistant, and an easy publishing st
 | Ask PFAG assistant | Claude (Anthropic API) | Vercel (`/api/ask`) |
 | Member checks and applications | PHP member API | Namecheap, next to the PFAG App database |
 | Flipbooks | PDF.js, rendered in the browser | Visitor's browser |
+| Listen in Ghanaian languages | Khaya AI translation and voices (Claude for Hausa) | Vercel (`/api/listen`) |
 
 Until Sanity, Claude and the member API are connected, the site runs on built-in sample
 content (`lib/sample.ts`) so it can be previewed straight away.
@@ -61,12 +62,31 @@ The assistant answers from PFAG news and library documents only, links its sourc
 routes personal or sensitive issues to a PFAG officer, and is rate limited per visitor.
 It uses `claude-opus-5-5` at low effort by default; `ASK_MODEL` and `ASK_EFFORT` change that.
 
-### 4. Member API on Namecheap
+### 4. Listen in Ghanaian languages (Khaya AI)
+Every document's **Listen** button has a language picker: English, Twi, Ga, Dagbani, Hausa
+and Ewe. The site translates each page from English and reads it with
+[Khaya AI](https://www.khaya.ai) voices, which are trained on native Ghanaian speakers,
+at a slightly slower, relaxed pace. The pages turn by themselves as it reads, and the
+translated words show under the toolbar.
+
+1. Subscribe at [khaya.ai/pricing](https://www.khaya.ai/pricing) (voices need the
+   Standard plan) and copy the API key.
+2. Set `KHAYA_API_KEY` on Vercel. Hausa also needs `ANTHROPIC_API_KEY`, because Khaya
+   doesn't translate English into Hausa; Claude does that part.
+3. Optional: `LISTEN_VOICE` picks the voice (`male_low`, `male_high` or `female`).
+
+Each read-aloud piece is kept by Vercel's CDN for a year, so a page costs a Khaya call
+only the first time anyone listens to it in each language. Translations are machine-made:
+ask a native speaker to check a few pages per language. Scanned PDFs without a text layer
+have nothing to read. Without a key, Listen reads English with the visitor's own device
+voice and the other languages show as "coming soon".
+
+### 5. Member API on Namecheap
 See [`php/member-api/README.md`](php/member-api/README.md). It connects the site to the
 PFAG App's members database without changing the app, then set `MEMBER_API_URL` and
 `MEMBER_API_KEY` on Vercel.
 
-### 5. Deploy on Vercel and point the domain
+### 6. Deploy on Vercel and point the domain
 1. Import this GitHub repository at [vercel.com/new](https://vercel.com/new) and add the
    environment variables from `.env.example`.
 2. In Vercel, add the domain `pfag.com.gh` and `www.pfag.com.gh`.
