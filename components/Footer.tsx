@@ -23,6 +23,7 @@ export default function Footer({ settings }: { settings: Settings }) {
         </div>
         <div>
           <h3>Contact</h3>
+          <Link href="/contact">Send us a message</Link>
           <a href={`tel:${settings.phone.replace(/\s/g, "")}`}>{settings.phone}</a>
           <a href={`mailto:${settings.email}`}>{settings.email}</a>
           <p style={{ whiteSpace: "pre-line" }}>{settings.address}</p>
@@ -55,7 +56,8 @@ export default function Footer({ settings }: { settings: Settings }) {
           <Link href="/news">News</Link>
           <Link href="/events">Events</Link>
           <Link href="/media">Media</Link>
-          <Link href="/studio">Publisher login</Link>
+          <Link href="/contact">Contact us</Link>
+          <Link href="/staff">Staff login</Link>
         </div>
       </div>
       <p className="wrap note">© {new Date().getFullYear()} The Professional Footballers&apos; Association of Ghana.</p>

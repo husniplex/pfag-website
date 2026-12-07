@@ -9,6 +9,7 @@ a public PDF flipbook library, the Ask PFAG assistant, and an easy publishing st
 | Publishing studio | Sanity, at `/studio` | Vercel + Sanity cloud |
 | Ask PFAG assistant | Claude (Anthropic API) | Vercel (`/api/ask`) |
 | Member checks and applications | PHP member API | Namecheap, next to the PFAG App database |
+| Staff area (logins, inbox) | Next.js at `/staff`, accounts in MySQL via the member API | Vercel + Namecheap |
 | Flipbooks | PDF.js, rendered in the browser | Visitor's browser |
 | Listen in Ghanaian languages | Khaya AI translation and voices (Claude for Hausa) | Vercel (`/api/listen`) |
 
@@ -30,12 +31,12 @@ npm run dev                  # http://localhost:3000
 2. Put its project ID in `NEXT_PUBLIC_SANITY_PROJECT_ID` (locally and on Vercel).
 3. In the project's **API > CORS origins**, add `http://localhost:3000` and the live
    domain (e.g. `https://pfag.com.gh`), with credentials allowed.
-4. Invite the team under **Members** and pick a role for each person:
-   - **Administrator**: Husni. Manages settings, users and everything else.
-   - **Editor**: can create, edit and publish any post, document or setting.
-   - **Contributor**: writes drafts and uploads media; an Editor publishes them.
-     (Role names depend on the Sanity plan; the free plan has Administrator and Editor.)
-5. Publishers sign in at `https://<your-domain>/studio`.
+4. Under **Members**, invite only Husni (Administrator). Everyone else publishes from the
+   staff area (`/staff`, see below), so they don't need Sanity accounts.
+5. Administrators can still use the full Studio at `https://<your-domain>/studio` for site
+   settings, About pages, people, events and fixtures.
+6. Under **API > Tokens**, add a token with **Editor** permission and set it as
+   `SANITY_API_WRITE_TOKEN` on Vercel. The staff area publishes with it.
 
 What publishers can do in the Studio:
 - **News posts**: title, category, summary, photo, body with images and YouTube videos.
@@ -86,7 +87,43 @@ See [`php/member-api/README.md`](php/member-api/README.md). It connects the site
 PFAG App's members database without changing the app, then set `MEMBER_API_URL` and
 `MEMBER_API_KEY` on Vercel.
 
-### 6. Deploy on Vercel and point the domain
+### 6. Staff area: logins for administrators, content creators and the membership team
+
+Everyone signs in at `https://<your-domain>/staff` (also linked as "Staff login" in the footer).
+
+| Role | Can do |
+|---|---|
+| Administrator | Everything below, plus create staff accounts, set roles, switch accounts off and reset passwords |
+| Content creator | Publish news stories (with photo, schedule and YouTube video), photo albums, videos and PDF resources (newsletters, reports, forms). They can edit or delete what they added; administrators can change anything |
+| Membership team | See new membership applications, download them for Excel (new ones, or ticked ones), print or save one as a PDF, set a status, and reply by email, WhatsApp, text or a logged call. The same for messages sent from the new Contact page, which shows whether the sender is in the members list |
+
+A person can have more than one role.
+
+**Set up (once):**
+1. Update the member API on Namecheap with the new `index.php` from `php/member-api/`, and add the
+   `mail` and `upload_max_mb` settings from `config.sample.php` to your `config.php`. The API creates
+   its new tables (`pfag_web_staff`, `pfag_web_messages`, `pfag_web_replies`) by itself.
+2. Email replies are sent by the Namecheap server from the `mail.from` mailbox (for example
+   `membership@pfag.com.gh`; create it in cPanel > Email Accounts). Replies from people land in that
+   mailbox. Leave `from` empty to switch email off; WhatsApp, text and call logging still work.
+3. On Vercel, set `STAFF_SESSION_SECRET` and `STAFF_SETUP_CODE` (each from `openssl rand -hex 32`)
+   and `SANITY_API_WRITE_TOKEN`, then redeploy.
+4. Open `/staff`. With no accounts yet it shows the setup page: enter the setup code and create the
+   first administrator. After that the setup page is switched off.
+5. In **Staff accounts**, add each person with their roles and a temporary password, and give them the
+   password in person or by phone. They choose their own password when they first sign in.
+
+**Security notes:** passwords are hashed with bcrypt on the Namecheap server and never stored on
+Vercel. Five wrong passwords lock an account for 15 minutes. Sessions last 12 hours. Switching an
+account off, changing its roles or resetting its password signs that person out straight away. The
+site always keeps at least one active administrator. Downloads are protected against spreadsheet
+formula injection.
+
+**Big files:** Vercel accepts about 4.5 MB per request, so photos are resized in the browser and PDFs
+are sent in 3.5 MB pieces through the member API, which puts them back together before they go to
+Sanity. PHP's `post_max_size` on Namecheap must be at least 4M (the default is usually higher).
+
+### 7. Deploy on Vercel and point the domain
 1. Import this GitHub repository at [vercel.com/new](https://vercel.com/new) and add the
    environment variables from `.env.example`.
 2. In Vercel, add the domain `pfag.com.gh` and `www.pfag.com.gh`.
@@ -108,6 +145,9 @@ app/(site)/          Public pages: home, news, library, membership, ask
 app/studio/          Sanity Studio for publishers
 app/api/ask          Ask PFAG assistant (Claude)
 app/api/membership   Membership applications -> member API
+app/api/contact      Contact page messages -> member API
+app/staff/           Staff area: sign-in, content publishing, applications and messages inbox
+app/api/staff/upload Staff photo and PDF uploads into Sanity
 components/          Hero, flipbook, assistant, join form, etc.
 lib/                 Content loading, sample content, retrieval, member API client
 sanity/              CMS schema (posts, library documents, site settings)

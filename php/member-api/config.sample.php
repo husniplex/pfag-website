@@ -29,4 +29,16 @@ return [
     // New website applications go into their own table, so the app's data is
     // never changed. The membership team reviews them from here.
     'applications_table' => 'pfag_web_applications',
+
+    // Replies to applicants and members are emailed from this PFAG mailbox
+    // (create it in cPanel > Email Accounts if it doesn't exist). Leave 'from'
+    // empty to switch email replies off; staff can still reply by WhatsApp or phone.
+    'mail' => [
+        'from'      => 'membership@pfag.com.gh',
+        'from_name' => 'PFAG Membership',
+        'reply_to'  => 'membership@pfag.com.gh',
+    ],
+
+    // Largest file (MB) staff can upload through the website, such as a PDF report.
+    'upload_max_mb' => 100,
 ];
