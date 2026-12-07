@@ -3,7 +3,7 @@ import { createClient } from "next-sanity";
 import { apiVersion, dataset, projectId, sanityConfigured } from "@/sanity/env";
 import { samplePages, samplePosts, sampleResources, sampleSettings } from "./sample";
 import type { Gallery, Page, Person, PfagEvent, Post, Resource, Settings } from "./types";
-import { type GalleryMonth, wpAboutPage, wpGallery, wpPost, wpPosts, wpResources } from "./wordpress";
+import { type GalleryMonth, wpAboutPage, wpGallery, wpNewsYears, wpPost, wpPosts, wpPostsForYear, wpResources } from "./wordpress";
 
 const client = sanityConfigured
   ? createClient({
@@ -38,6 +38,30 @@ export async function getPosts(limit = 30): Promise<Post[]> {
   );
   if (rows && rows.length) return rows;
   return (await wpPosts(limit)) ?? samplePosts.slice(0, limit);
+}
+
+/** Years that have news, newest first (for the year tabs on the News page). */
+export async function getNewsYears(): Promise<number[]> {
+  const dates = await query<string[]>(`*[_type == "post" && defined(slug.current) && publishedAt <= now()].publishedAt`);
+  if (dates && dates.length) return [...new Set(dates.map((d) => Number(d.slice(0, 4))))].sort((a, b) => b - a);
+  const wp = await wpNewsYears();
+  if (wp) return wp;
+  const sample = samplePosts.map((p) => Number(p.publishedAt?.slice(0, 4))).filter(Boolean);
+  return sample.length ? [...new Set(sample)].sort((a, b) => b - a) : [new Date().getFullYear()];
+}
+
+/** Every post from one year, newest first. */
+export async function getPostsForYear(year: number): Promise<Post[]> {
+  const rows = await query<Post[]>(
+    `*[_type == "post" && defined(slug.current) && publishedAt <= now() && publishedAt >= $from && publishedAt < $to] | order(publishedAt desc){${postFields}}`,
+    { from: `${year}-01-01T00:00:00Z`, to: `${year + 1}-01-01T00:00:00Z` },
+  );
+  if (rows && rows.length) return rows;
+  // Same order as getPosts: the Studio once it has news, then WordPress, then the samples.
+  if (rows && (await query<number>(`count(*[_type == "post" && defined(slug.current)])`))) return [];
+  const wp = await wpPostsForYear(year);
+  if (wp) return wp;
+  return samplePosts.filter((p) => !p.publishedAt || p.publishedAt.startsWith(String(year)));
 }
 
 export async function getPost(slug: string): Promise<Post | null> {
