@@ -62,6 +62,26 @@ type WpPost = {
   _embedded?: { "wp:featuredmedia"?: { source_url?: string; alt_text?: string }[] };
 };
 
+/** Titles pasted into WordPress can carry markup ("<br><!--StartFragment-->PFAG<br>Marks …"): keep only the words. */
+export function plainTitle(html: string) {
+  return decodeEntities(html.replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Post bodies pasted from WhatsApp or Word keep the clipboard's markers and a <br> at the end
+ * of every typed line. Drop the markers, turn blank lines into paragraphs, and join lines that
+ * were only wrapped (the line before does not end a sentence).
+ */
+export function tidyPostHtml(html: string) {
+  return html
+    .replace(/<!--(Start|End)Fragment-->/gi, "")
+    .replace(/(<br\s*\/?>\s*){2,}/gi, "</p><p>")
+    .replace(/([^.!?:;>\s])\s*<br\s*\/?>\s*(?=[^<\s])/gi, "$1 ")
+    .replace(/<p[^>]*>(\s|&nbsp;|<br\s*\/?>)*<\/p>/gi, "")
+    .replace(/<p([^>]*)>(\s|<br\s*\/?>)+/gi, "<p$1>")
+    .replace(/(\s|<br\s*\/?>)+<\/p>/gi, "</p>");
+}
+
 const FIELDS = "slug,date_gmt,title,excerpt,categories,_links,_embedded";
 
 function toPost(p: WpPost, cats: Record<number, string>): Post {
@@ -69,13 +89,13 @@ function toPost(p: WpPost, cats: Record<number, string>): Post {
   const media = p._embedded?.["wp:featuredmedia"]?.[0];
   return {
     slug: p.slug,
-    title: decodeEntities(p.title.rendered),
+    title: plainTitle(p.title.rendered),
     category: names.find((n) => n !== "PFAG") ?? names[0] ?? "PFAG",
     excerpt: plain(p.excerpt.rendered),
     publishedAt: `${p.date_gmt}Z`,
     imageUrl: media?.source_url,
     imageAlt: media?.alt_text || undefined,
-    legacyHtml: p.content?.rendered,
+    legacyHtml: p.content ? tidyPostHtml(p.content.rendered) : undefined,
   };
 }
 
@@ -86,6 +106,32 @@ export async function wpPosts(limit: number): Promise<Post[] | null> {
     categories(),
   ]);
   return rows ? rows.map((p) => toPost(p, cats)) : null;
+}
+
+/** The years that have posts, newest first: from the newest post's year back to the oldest's. */
+export async function wpNewsYears(): Promise<number[] | null> {
+  const [newest, oldest] = await Promise.all([
+    wp<WpPost[]>("/wp/v2/posts&per_page=1&order=desc&_fields=date_gmt", 3600),
+    wp<WpPost[]>("/wp/v2/posts&per_page=1&order=asc&_fields=date_gmt", 3600),
+  ]);
+  const last = Number(newest?.[0]?.date_gmt.slice(0, 4));
+  const first = Number(oldest?.[0]?.date_gmt.slice(0, 4));
+  if (!last || !first) return null;
+  return Array.from({ length: last - first + 1 }, (_, i) => last - i);
+}
+
+/** Every post from one year, newest first. */
+export async function wpPostsForYear(year: number): Promise<Post[] | null> {
+  const cats = await categories();
+  const range = `after=${year - 1}-12-31T23:59:59&before=${year + 1}-01-01T00:00:00`;
+  const out: Post[] = [];
+  for (let page = 1; page <= 5; page++) {
+    const rows = await wp<WpPost[]>(`/wp/v2/posts&${range}&per_page=100&page=${page}&_embed=wp:featuredmedia&_fields=${FIELDS}`);
+    if (!rows) return page === 1 ? null : out;
+    out.push(...rows.map((p) => toPost(p, cats)));
+    if (rows.length < 100) break;
+  }
+  return out;
 }
 
 /** WordPress stores non-ASCII slugs percent-encoded in lower case (ngbɛshi → ngb%c9%9bshi). */
