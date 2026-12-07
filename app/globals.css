@@ -447,8 +447,8 @@ details.staff p{padding:12px 16px;margin:0;font-size:16px}
 .archive .years{position:sticky;top:72px;z-index:5;background:var(--bg);padding:10px 0;margin-bottom:8px}
 .archive .chip small{margin-left:6px;font-size:12px;opacity:.7}
 .archive .month{margin:22px 0 34px}
-.archive .month h3{font-size:20px;margin:0 0 12px;display:flex;align-items:baseline;gap:10px}
-.archive .month h3 span{font:500 14px var(--font-inter),sans-serif;color:var(--mut)}
+.archive .month>h3{font-size:20px;margin:0 0 12px;display:flex;align-items:baseline;gap:10px}
+.archive .month>h3 span{font:500 14px var(--font-inter),sans-serif;color:var(--mut)}
 .archive .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,180px),1fr));gap:8px}
 .archive .photos a{display:block;border-radius:10px;overflow:hidden;background:var(--s2);aspect-ratio:5/4}
 .archive .photos img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}
@@ -605,3 +605,5 @@ a.chip:hover{color:var(--ink);border-color:var(--ink)}
 @media(min-width:561px){.shelfwrap{max-width:min(920px,calc((100vh - var(--navh) - 390px) / 1.414 * 2 + 36px))}}
 @media(min-width:561px) and (max-height:620px){.shelfwrap{max-width:min(920px,calc(320px / 1.414 * 2 + 36px))}}
 @media(max-width:560px){.shelfwrap .doc{width:min(100%,calc((100svh - var(--navh) - 300px) / 1.414));margin:0 auto}}
+/* news archive: year tabs are links */
+.archive .chip[aria-current=page]{background:var(--gold);color:#0a0a0a;border-color:var(--gold)}

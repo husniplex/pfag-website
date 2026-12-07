@@ -88,6 +88,32 @@ export async function wpPosts(limit: number): Promise<Post[] | null> {
   return rows ? rows.map((p) => toPost(p, cats)) : null;
 }
 
+/** The years that have posts, newest first: from the newest post's year back to the oldest's. */
+export async function wpNewsYears(): Promise<number[] | null> {
+  const [newest, oldest] = await Promise.all([
+    wp<WpPost[]>("/wp/v2/posts&per_page=1&order=desc&_fields=date_gmt", 3600),
+    wp<WpPost[]>("/wp/v2/posts&per_page=1&order=asc&_fields=date_gmt", 3600),
+  ]);
+  const last = Number(newest?.[0]?.date_gmt.slice(0, 4));
+  const first = Number(oldest?.[0]?.date_gmt.slice(0, 4));
+  if (!last || !first) return null;
+  return Array.from({ length: last - first + 1 }, (_, i) => last - i);
+}
+
+/** Every post from one year, newest first. */
+export async function wpPostsForYear(year: number): Promise<Post[] | null> {
+  const cats = await categories();
+  const range = `after=${year - 1}-12-31T23:59:59&before=${year + 1}-01-01T00:00:00`;
+  const out: Post[] = [];
+  for (let page = 1; page <= 5; page++) {
+    const rows = await wp<WpPost[]>(`/wp/v2/posts&${range}&per_page=100&page=${page}&_embed=wp:featuredmedia&_fields=${FIELDS}`);
+    if (!rows) return page === 1 ? null : out;
+    out.push(...rows.map((p) => toPost(p, cats)));
+    if (rows.length < 100) break;
+  }
+  return out;
+}
+
 /** WordPress stores non-ASCII slugs percent-encoded in lower case (ngbɛshi → ngb%c9%9bshi). */
 function wpSlug(slug: string) {
   let s = slug;
