@@ -28,6 +28,7 @@ export default defineConfig({
             S.documentTypeListItem("event").title("Events"),
             S.documentTypeListItem("fixture").title("GPL fixtures (manual)"),
             S.documentTypeListItem("gallery").title("Photo galleries"),
+            S.documentTypeListItem("video").title("Videos"),
             S.divider(),
             S.documentTypeListItem("page").title("About and program pages"),
             S.documentTypeListItem("person").title("Board, staff and Legends"),

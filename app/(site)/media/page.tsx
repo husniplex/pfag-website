@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import PhotoArchive from "@/components/PhotoArchive";
-import { getGalleries, getPhotoArchive, getSettings } from "@/lib/content";
+import { getGalleries, getPhotoArchive, getSettings, getVideos } from "@/lib/content";
 
 export const metadata: Metadata = { title: "Media" };
 export const revalidate = 60;
@@ -12,8 +12,11 @@ function youtubeId(url: string): string | null {
 }
 
 export default async function MediaPage() {
-  const [settings, galleries, archive] = await Promise.all([getSettings(), getGalleries(), getPhotoArchive()]);
-  const videos = (settings.featuredVideos ?? []).map((v) => ({ ...v, id: youtubeId(v.url) })).filter((v) => v.id);
+  const [settings, galleries, archive, added] = await Promise.all([getSettings(), getGalleries(), getPhotoArchive(), getVideos()]);
+  const seen = new Set<string>();
+  const videos = [...added, ...(settings.featuredVideos ?? [])]
+    .map((v) => ({ ...v, id: youtubeId(v.url) }))
+    .filter((v) => v.id && !seen.has(v.id) && seen.add(v.id));
   return (
     <>
       <div className="pagehead wrap">

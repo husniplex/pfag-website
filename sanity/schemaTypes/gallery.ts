@@ -1,4 +1,5 @@
 import { defineField, defineType } from "sanity";
+import { createdBy } from "./createdBy";
 
 export const gallery = defineType({
   name: "gallery",
@@ -15,6 +16,7 @@ export const gallery = defineType({
       options: { layout: "grid" },
       validation: (r) => r.min(1),
     }),
+    createdBy,
   ],
   orderings: [{ title: "Newest first", name: "dateDesc", by: [{ field: "date", direction: "desc" }] }],
   preview: { select: { title: "title", subtitle: "date", media: "images.0" } },

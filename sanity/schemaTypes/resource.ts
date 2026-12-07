@@ -1,4 +1,5 @@
 import { defineField, defineType } from "sanity";
+import { createdBy } from "./createdBy";
 
 export const resource = defineType({
   name: "resource",
@@ -12,7 +13,8 @@ export const resource = defineType({
     defineField({
       name: "category",
       type: "string",
-      options: { list: ["Newsletters", "Guides", "Programs", "Reports", "Policies"] },
+      options: { list: ["Newsletters", "Reports", "Forms", "Guides", "Programs", "Policies"] },
+      description: "Newsletters, Reports and Forms each have their own page on the site.",
       validation: (r) => r.required(),
     }),
     defineField({
@@ -51,6 +53,7 @@ export const resource = defineType({
       description: "Optional YouTube links or audio shown with the flipbook.",
     }),
     defineField({ name: "publishedAt", type: "datetime", initialValue: () => new Date().toISOString() }),
+    createdBy,
   ],
   preview: { select: { title: "title", subtitle: "subtitle" } },
 });

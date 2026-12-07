@@ -2,7 +2,7 @@ import "server-only";
 import { createClient } from "next-sanity";
 import { apiVersion, dataset, projectId, sanityConfigured } from "@/sanity/env";
 import { samplePages, samplePosts, sampleResources, sampleSettings } from "./sample";
-import type { Gallery, Page, Person, PfagEvent, Post, Resource, Settings } from "./types";
+import type { Gallery, Media, Page, Person, PfagEvent, Post, Resource, Settings } from "./types";
 import { type GalleryMonth, wpAboutPage, wpGallery, wpPost, wpPosts, wpResources } from "./wordpress";
 
 const client = sanityConfigured
@@ -121,6 +121,14 @@ export async function getEvents(): Promise<{ upcoming: PfagEvent[]; past: PfagEv
 export async function getGalleries(): Promise<Gallery[]> {
   const rows = await query<Gallery[]>(
     `*[_type == "gallery" && defined(slug.current)] | order(date desc)[0...24]{"slug": slug.current, title, date, "images": images[]{"url": asset->url, caption}}`,
+  );
+  return rows ?? [];
+}
+
+/** Videos added in the staff area or the Studio, newest first. */
+export async function getVideos(): Promise<(Media & { description?: string })[]> {
+  const rows = await query<(Media & { description?: string })[]>(
+    `*[_type == "video" && defined(url) && coalesce(publishedAt, _createdAt) <= now()] | order(coalesce(publishedAt, _createdAt) desc)[0...30]{title, url, description}`,
   );
   return rows ?? [];
 }
