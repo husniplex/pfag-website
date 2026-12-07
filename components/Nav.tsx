@@ -30,6 +30,7 @@ const LINKS: Item[] = [
       { href: "/membership#join", label: "Membership form" },
       { href: "/about/ten-reasons-to-join", label: "Ten reasons to join" },
       { href: "/ask", label: "Ask about membership" },
+      { href: "/contact", label: "Contact the membership team" },
     ],
   },
   { href: "/news", label: "News" },

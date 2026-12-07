@@ -1,7 +1,9 @@
 # PFAG member API (for the Namecheap host)
 
 A single PHP file that lets the new website check whether a phone number belongs
-to a PFAG member and save new membership applications. It reads the PFAG App's
+to a PFAG member, save membership applications and contact messages, and run the
+staff area (staff accounts, the applications and messages inbox, email replies, and
+a relay for large uploads). It reads the PFAG App's
 database but **never changes the app's own tables**: applications go into a new
 table, `pfag_web_applications`, for the membership team to review.
 
@@ -13,7 +15,7 @@ table, `pfag_web_applications`, for the membership team to review.
    - `api_key`: a long random secret. Keep a copy; the website needs the same value.
    - `db`: the PFAG App's database name, user and password (cPanel > **MySQL Databases**).
      Best practice: create a new MySQL user with only `SELECT` on the members table and
-     `CREATE, INSERT` on the database, rather than reusing the app's own user.
+     `CREATE, INSERT, UPDATE, SELECT` on the database's `pfag_web_*` tables (applications, messages, replies and staff accounts), rather than reusing the app's own user.
    - `members`: the real table and column names, as shown in **phpMyAdmin**.
 4. In Vercel, set `MEMBER_API_URL=https://pfag.com.gh/member-api/index.php` and
    `MEMBER_API_KEY` to the same secret.

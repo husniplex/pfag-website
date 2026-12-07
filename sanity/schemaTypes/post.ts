@@ -1,15 +1,8 @@
 import { defineField, defineType } from "sanity";
+import { createdBy } from "./createdBy";
+import { CATEGORIES } from "../../lib/newsCategories";
 
-export const CATEGORIES = [
-  "PFAG",
-  "Ghana Black Stars",
-  "Black Queens",
-  "Ghana Premier League",
-  "Women's football",
-  "Player welfare",
-  "Programs",
-  "Statements",
-];
+export { CATEGORIES };
 
 export const post = defineType({
   name: "post",
@@ -63,6 +56,7 @@ export const post = defineType({
       hidden: ({ value }) => !value,
       description: "Body imported from the old WordPress site. Write new content in Body above.",
     }),
+    createdBy,
   ],
   orderings: [{ title: "Newest first", name: "dateDesc", by: [{ field: "publishedAt", direction: "desc" }] }],
   preview: { select: { title: "title", subtitle: "category", media: "mainImage" } },
