@@ -151,6 +151,18 @@ CREATE TABLE IF NOT EXISTS replies (
 );
 CREATE INDEX IF NOT EXISTS replies_item ON replies (item_type, item_id);
 
+CREATE TABLE IF NOT EXISTS application_files (
+  id SERIAL PRIMARY KEY,
+  application_id INT NOT NULL REFERENCES applications(id) ON DELETE CASCADE,
+  kind VARCHAR(20) NOT NULL,
+  filename VARCHAR(200) NOT NULL,
+  mime VARCHAR(60) NOT NULL,
+  size INT NOT NULL,
+  data BYTEA NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT ${NOW}
+);
+CREATE INDEX IF NOT EXISTS application_files_app ON application_files (application_id);
+
 CREATE TABLE IF NOT EXISTS upload_chunks (
   upload CHAR(32) NOT NULL,
   idx INT NOT NULL,

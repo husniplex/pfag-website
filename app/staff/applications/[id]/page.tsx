@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import PrintButton from "@/components/staff/PrintButton";
 import ActionForm from "@/components/staff/ActionForm";
 import ReplyBox from "@/components/staff/ReplyBox";
-import { inboxGet } from "@/lib/inbox";
+import { applicationFiles, inboxGet } from "@/lib/inbox";
 import { requireStaff } from "@/lib/staff/auth";
 import { createFromApplication } from "../../_actions/players";
 import { contactLinks, statusLabel, StatusForm, Thread, when, type Reply, type Row } from "../../_inbox";
@@ -32,6 +32,10 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
   const got = (await inboxGet("application", Number(id)).catch(() => null)) as unknown as Got | null;
   if (!got) notFound();
   const a = got.item;
+  const files = await applicationFiles(a.id).catch(() => []);
+  const photo = files.find((f) => f.kind === "photo" && f.mime.startsWith("image/"));
+  const fileUrl = (fid: number) => `/staff/applications/${a.id}/files/${fid}`;
+  const size = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
   return (
     <>
       <p className="noprint"><Link href="/staff/applications">← All applications</Link></p>
@@ -51,6 +55,12 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
       <div className="cols">
         <section className="scard printable">
           <h2 className="h3 printonly">PFAG membership application {a.id}</h2>
+          {photo && (
+            <a className="app-photo" href={fileUrl(photo.id)} target="_blank" rel="noopener">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={fileUrl(photo.id)} alt={`Passport picture of ${a.name}`} />
+            </a>
+          )}
           <dl className="fields">
             {FIELDS.filter(([k]) => a[k]).map(([k, label]) => (
               <div key={k}><dt>{label}</dt><dd>{k === "phone" || k === "email" ? contactLinks(k === "phone" ? a.phone : null, k === "email" ? a.email : null) : a[k]}</dd></div>
@@ -65,6 +75,19 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
               <div><dt>Form</dt><dd>Quick application (short form on the home page)</dd></div>
             )}
           </dl>
+          <h3 className="h3" style={{ marginTop: 18 }}>Attachments</h3>
+          {files.length ? (
+            <ul className="app-files">
+              {files.map((f) => (
+                <li key={f.id}>
+                  <b>{f.kind === "photo" ? "Passport picture" : "Membership form"}</b> · {f.filename} · {size(f.size)}
+                  <span className="noprint"> · <a href={fileUrl(f.id)} target="_blank" rel="noopener">Open</a> · <a href={`${fileUrl(f.id)}?download`}>Download</a></span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="hint">No passport picture or membership form was attached.</p>
+          )}
         </section>
         <section className="noprint">
           <div className="scard">

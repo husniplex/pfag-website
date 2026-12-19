@@ -1,5 +1,5 @@
 import "server-only";
-import { DbError, isDate, one, phoneKey, q } from "@/lib/db";
+import { DbError, isDate, one, phoneKey, q, tx } from "@/lib/db";
 import { mailEnabled, sendMail } from "@/lib/mail";
 
 /** Membership applications and contact messages, and the team's replies to them. */
@@ -18,19 +18,42 @@ export async function playerByPhone(phone: string | null | undefined): Promise<{
   return one("SELECT id, first_name, member_type, status FROM players WHERE phone_key = $1", [key]);
 }
 
-export async function saveApplication(d: Record<string, string>, conditionsAgreed: boolean): Promise<void> {
+/** A file sent with an application: the passport picture or the filled-in membership form. */
+export type ApplicationFile = { kind: "photo" | "form"; filename: string; mime: string; data: Buffer };
+export type ApplicationFileInfo = { id: number; kind: string; filename: string; mime: string; size: number };
+
+export async function saveApplication(d: Record<string, string>, conditionsAgreed: boolean, files: ApplicationFile[] = []): Promise<void> {
   if (!d.name || phoneKey(d.phone).length < 9) throw new DbError("Name and phone are required");
   const or = (v?: string) => v || null;
-  await q(
-    `INSERT INTO applications (name, phone, email, member_type, club, position, country, source,
-       surname, first_name, date_of_birth, address, id_number, conditions_agreed, signature, signed_on)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
-    [
-      d.name, d.phone, or(d.email), or(d.memberType), or(d.club), or(d.position), or(d.country), d.source || "website",
-      or(d.surname), or(d.firstName), isDate(d.dob) ? d.dob : null, or(d.address), or(d.idNumber),
-      conditionsAgreed, or(d.signature), isDate(d.signedOn) ? d.signedOn : null,
-    ],
+  await tx(async (c) => {
+    const { rows } = await c.query<{ id: number }>(
+      `INSERT INTO applications (name, phone, email, member_type, club, position, country, source,
+         surname, first_name, date_of_birth, address, id_number, conditions_agreed, signature, signed_on)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING id`,
+      [
+        d.name, d.phone, or(d.email), or(d.memberType), or(d.club), or(d.position), or(d.country), d.source || "website",
+        or(d.surname), or(d.firstName), isDate(d.dob) ? d.dob : null, or(d.address), or(d.idNumber),
+        conditionsAgreed, or(d.signature), isDate(d.signedOn) ? d.signedOn : null,
+      ],
+    );
+    for (const f of files) {
+      await c.query(
+        "INSERT INTO application_files (application_id, kind, filename, mime, size, data) VALUES ($1,$2,$3,$4,$5,$6)",
+        [rows[0].id, f.kind, f.filename.slice(0, 200), f.mime, f.data.length, f.data],
+      );
+    }
+  });
+}
+
+export async function applicationFiles(applicationId: number): Promise<ApplicationFileInfo[]> {
+  return q<ApplicationFileInfo>(
+    "SELECT id, kind, filename, mime, size FROM application_files WHERE application_id = $1 ORDER BY kind DESC, id",
+    [applicationId],
   );
+}
+
+export async function applicationFile(applicationId: number, fileId: number): Promise<(ApplicationFileInfo & { data: Buffer }) | null> {
+  return one("SELECT id, kind, filename, mime, size, data FROM application_files WHERE application_id = $1 AND id = $2", [applicationId, fileId]);
 }
 
 export async function saveMessage(d: { name: string; phone: string; email: string; topic: string; message: string; isMember: boolean; playerId?: number | null }): Promise<void> {
