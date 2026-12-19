@@ -144,9 +144,20 @@ are sent in 3.5 MB pieces, put back together in the database and then sent to Sa
 ### 8. Deploy on Vercel and point the domain
 1. Import this GitHub repository at [vercel.com/new](https://vercel.com/new) and add the
    environment variables from `.env.example`.
-2. In Vercel, add the domain `pfag.com.gh` and `www.pfag.com.gh`.
-3. In Namecheap DNS, change the records Vercel shows (an `A` record for `@` and a
-   `CNAME` for `www`). Keep the old site's files on Namecheap until the new site is checked.
+2. In Vercel, add the domain `pfag.com.gh` and `www.pfag.com.gh` (www redirects to pfag.com.gh).
+3. DNS for pfag.com.gh is on the Namecheap hosting (nameservers `dns1/dns2.namecheaphosting.com`),
+   so change it in **cPanel > Zone Editor**.
+4. First keep WordPress reachable on its own address: in **cPanel > Domains**, add
+   `old.pfag.com.gh` pointing at the same folder as the main site (usually `public_html`), and run
+   **SSL/TLS Status > Run AutoSSL**. Then set `WP_BASE_URL=https://old.pfag.com.gh` on Vercel and
+   redeploy. Old links to `/wp-content/uploads/...` keep working through the new site.
+5. Check the `MX` record. If it points at `pfag.com.gh` itself, first make sure an `A` record for
+   `mail` points at the hosting IP and change the MX to `mail.pfag.com.gh`, so email keeps working.
+6. Change the `A` record for `@` to the IP Vercel shows (`216.198.79.1`), delete any `AAAA` for `@`,
+   and change `www` to a `CNAME` with the value Vercel shows. Leave MX, mail, TXT and other records alone.
+7. When Vercel shows "Valid Configuration", set `NEXT_PUBLIC_SITE_URL=https://pfag.com.gh`, add
+   `https://pfag.com.gh` to the Sanity CORS origins, and redeploy.
+8. Keep the Namecheap hosting until no stories link to the old files.
 
 ## Ghana Premier League fixtures
 

@@ -25,7 +25,16 @@ const nextConfig: NextConfig = {
   // WordPress PDFs are served through this site so the flipbook can read them
   // (the old server does not allow other sites to load its files).
   async rewrites() {
-    return wpOn ? [{ source: "/wp-uploads/:path*", destination: `${WP}/wp-content/uploads/:path*` }] : [];
+    if (!wpOn) return [];
+    return [
+      { source: "/wp-uploads/:path*", destination: `${WP}/wp-content/uploads/:path*` },
+      // Once pfag.com.gh points here and WordPress lives on its own address
+      // (WP_BASE_URL, e.g. https://old.pfag.com.gh), old links to
+      // pfag.com.gh/wp-content/uploads/... (PDFs and photos in older stories) keep working.
+      ...(new URL(WP).hostname !== "pfag.com.gh"
+        ? [{ source: "/wp-content/uploads/:path*", destination: `${WP}/wp-content/uploads/:path*` }]
+        : []),
+    ];
   },
   // Keep old WordPress links working after the switch.
   // (Old page links look like pfag.com.gh/?page_id=1195.)
