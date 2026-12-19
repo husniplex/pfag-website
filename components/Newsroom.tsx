@@ -3,6 +3,13 @@ import Link from "next/link";
 import { formatDate } from "@/components/NewsGrid";
 import type { Post } from "@/lib/types";
 
+/** The first sentence of an excerpt, for the one-line summary under each smaller story. */
+function firstSentence(text: string) {
+  const t = text.replace(/\s+/g, " ").trim();
+  const m = t.match(/^.+?[.!?](?=\s|$)/);
+  return m ? m[0] : t;
+}
+
 /** Newsroom: the newest story large on the left, the next four as a 2×2 grid of cards. */
 export default function Newsroom({ posts }: { posts: Post[] }) {
   const [lead, ...rest] = posts;
@@ -34,14 +41,18 @@ export default function Newsroom({ posts }: { posts: Post[] }) {
               ) : (
                 <div className="lead-fallback" aria-hidden="true" />
               )}
+              {p.category && <span className="tag">{p.category}</span>}
             </div>
             <div className="mini-copy">
-              <span className="cat">{p.category}</span>
               <b>{p.title}</b>
+              {p.excerpt && <p className="mini-sum">{firstSentence(p.excerpt)}</p>}
               {p.publishedAt && <small>{formatDate(p.publishedAt)}</small>}
             </div>
           </Link>
         ))}
+      </div>
+      <div className="news-more">
+        <Link className="btn pri" href="/news">More news<span aria-hidden="true"> →</span></Link>
       </div>
     </div>
   );
