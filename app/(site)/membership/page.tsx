@@ -2,12 +2,12 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import MembershipForm from "@/components/MembershipForm";
 import Tiers from "@/components/Tiers";
-import { WP_BASE } from "@/lib/wordpress";
+import { oldFilesAvailable } from "@/lib/wordpress";
 
 export const metadata: Metadata = { title: "Membership" };
 
 export default function MembershipPage() {
-  const pdfUrl = WP_BASE ? "/wp-uploads/2015/07/PFAG-Membership-Form.pdf" : undefined;
+  const pdfUrl = oldFilesAvailable ? "/wp-uploads/2015/07/PFAG-Membership-Form.pdf" : undefined;
   return (
     <section className="band">
       <div className="wrap">

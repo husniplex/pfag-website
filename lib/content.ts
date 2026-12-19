@@ -3,6 +3,7 @@ import { createClient } from "next-sanity";
 import { apiVersion, dataset, projectId, sanityConfigured } from "@/sanity/env";
 import { samplePages, samplePosts, sampleResources, sampleSettings } from "./sample";
 import type { Gallery, Media, Page, Person, PfagEvent, Post, Resource, Settings } from "./types";
+import { archivedAbout, archivedGallery } from "./wpArchive";
 import { type GalleryMonth, wpAboutPage, wpGallery, wpNewsYears, wpPost, wpPosts, wpPostsForYear, wpResources } from "./wordpress";
 
 const client = sanityConfigured
@@ -135,7 +136,7 @@ export async function getPage(slug: string): Promise<Page | null> {
   if (row) return row;
   const sample = samplePages.find((p) => p.slug === slug) ?? null;
   // Until the About pages are written in the Studio, show the text and photos from the current site.
-  const wp = sample ? await wpAboutPage(slug) : null;
+  const wp = sample ? ((await wpAboutPage(slug)) ?? archivedAbout[slug] ?? null) : null;
   if (sample && wp) {
     return { ...sample, people: "None", legacyHtml: wp.html || undefined, profiles: wp.people, gallery: wp.gallery, teams: wp.teams };
   }
@@ -180,5 +181,5 @@ export async function getVideos(): Promise<(Media & { description?: string })[]>
 
 /** The photo archive from the current site, grouped by year and month. */
 export async function getPhotoArchive(): Promise<GalleryMonth[]> {
-  return (await wpGallery()) ?? [];
+  return (await wpGallery()) ?? archivedGallery;
 }

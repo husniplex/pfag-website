@@ -12,6 +12,8 @@ import type { Page, Post, Resource } from "./types";
 const RAW = process.env.WP_BASE_URL ?? "https://pfag.com.gh";
 export const WP_BASE = RAW === "off" ? "" : RAW.replace(/\/$/, "");
 export const wordpressEnabled = Boolean(WP_BASE);
+/** The old upload files are reachable: on WordPress itself, or copied to Blob (UPLOADS_BASE_URL). */
+export const oldFilesAvailable = Boolean(WP_BASE || process.env.UPLOADS_BASE_URL);
 
 const CATEGORY_NAMES: Record<number, string> = {};
 const SKIP = new Set(["Uncategorized", "Menus"]);
@@ -162,7 +164,8 @@ const PDFS: (Omit<Resource, "pdfUrl"> & { path: string })[] = [
 ];
 
 export function wpResources(): Resource[] | null {
-  if (!wordpressEnabled) return null;
+  if (!oldFilesAvailable) return null;
+  // With WordPress gone, the same paths are served by this site from the Blob copy.
   return PDFS.map(({ path, ...r }) => ({ ...r, pdfUrl: `${WP_BASE}/wp-content/uploads/${path}` }));
 }
 
