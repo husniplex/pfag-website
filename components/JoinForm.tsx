@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { CATEGORIES } from "./MembershipForm";
+import AttachField, { prepareAttachment } from "./AttachField";
 
 type State = { kind: "idle" } | { kind: "sending" } | { kind: "done"; name: string } | { kind: "error"; message: string };
 
-export default function JoinForm() {
+export default function JoinForm({ pdfUrl }: { pdfUrl?: string }) {
   const [state, setState] = useState<State>({ kind: "idle" });
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -24,11 +25,16 @@ export default function JoinForm() {
     if (err) return setState({ kind: "error", message: err });
     setState({ kind: "sending" });
     try {
-      const res = await fetch("/api/membership", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "apply", ...data }),
-      });
+      const photo = await prepareAttachment("photo", f.get("photo") as File | null);
+      const form = await prepareAttachment("form", f.get("formFile") as File | null);
+      const bad = photo.error || form.error;
+      if (bad) return setState({ kind: "error", message: bad });
+      f.delete("photo");
+      f.delete("formFile");
+      if (photo.file) f.set("photo", photo.file);
+      if (form.file) f.set("formFile", form.file);
+      f.set("action", "apply");
+      const res = await fetch("/api/membership", { method: "POST", body: f });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error || "We couldn't send your application. Please try again or call PFAG.");
       setState({ kind: "done", name: data.name });
@@ -67,6 +73,16 @@ export default function JoinForm() {
           <select name="position" id="f-pos"><option>Goalkeeper</option><option>Defender</option><option>Midfielder</option><option>Forward</option></select>
         </label>
         <label>Country you play in<input name="country" id="f-country" defaultValue="Ghana" /></label>
+      </div>
+      <div className="attach-stack">
+        <AttachField kind="photo" name="photo" id="f-photo" label="Passport picture" help="A clear photo of your face, like a passport photo." />
+        <AttachField
+          kind="form"
+          name="formFile"
+          id="f-form"
+          label="Membership form"
+          help={<>Your filled-in, signed form as a PDF or a photo.{pdfUrl && <> <a href={pdfUrl}>Download the form</a>.</>}</>}
+        />
       </div>
       <label className="check"><input type="checkbox" name="consent" id="f-ok" /><span>I agree PFAG may contact me about my membership and store my details securely.</span></label>
       <p className="err" role="alert">{state.kind === "error" ? state.message : ""}</p>

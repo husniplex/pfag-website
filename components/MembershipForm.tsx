@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import AttachField, { prepareAttachment } from "./AttachField";
 
 /** The official PFAG membership form (PFAG-Membership-Form.pdf), as a web form. */
 export const CATEGORIES = [
@@ -40,7 +41,8 @@ export default function MembershipForm({ pdfUrl }: { pdfUrl?: string }) {
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const data = Object.fromEntries(new FormData(e.currentTarget).entries()) as Record<string, string>;
+    const fd = new FormData(e.currentTarget);
+    const data = Object.fromEntries([...fd.entries()].filter(([, v]) => typeof v === "string")) as Record<string, string>;
     const bad = check(data);
     if (bad) {
       setState({ kind: "error", ...bad });
@@ -49,13 +51,25 @@ export default function MembershipForm({ pdfUrl }: { pdfUrl?: string }) {
     }
     setState({ kind: "sending" });
     try {
-      const res = await fetch("/api/membership", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "apply", form: "membership-form", ...data, name: `${data.firstName} ${data.surname}`.trim(), consent: "on" }),
-      });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(body.error || "We couldn't send your form. Please try again or call PFAG.");
+      const photo = await prepareAttachment("photo", fd.get("photo") as File | null);
+      const form = await prepareAttachment("form", fd.get("formFile") as File | null);
+      if (photo.error || form.error) {
+        const field = photo.error ? "m-photo" : "m-formfile";
+        setState({ kind: "error", message: (photo.error || form.error)!, field });
+        document.getElementById(field)?.focus();
+        return;
+      }
+      const body = new FormData();
+      for (const [k, v] of Object.entries(data)) body.set(k, v);
+      body.set("action", "apply");
+      body.set("form", "membership-form");
+      body.set("name", `${data.firstName} ${data.surname}`.trim());
+      body.set("consent", "on");
+      if (photo.file) body.set("photo", photo.file);
+      if (form.file) body.set("formFile", form.file);
+      const res = await fetch("/api/membership", { method: "POST", body });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(out.error || "We couldn't send your form. Please try again or call PFAG.");
       setState({ kind: "done", name: data.firstName });
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
@@ -100,6 +114,21 @@ export default function MembershipForm({ pdfUrl }: { pdfUrl?: string }) {
           <label>Club<input name="club" id="m-club" /></label>
         </div>
         <label>Email<input name="email" id="m-email" type="email" autoComplete="email" {...invalid("m-email")} /></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Passport picture and form</legend>
+        <div className="attach-row">
+          <AttachField kind="photo" name="photo" id="m-photo" label="Passport picture" help="A clear photo of your face, like a passport photo." invalid={invalid("m-photo")} />
+          <AttachField
+            kind="form"
+            name="formFile"
+            id="m-formfile"
+            label="Signed paper form (if you have one)"
+            help={<>A PDF or photo of the signed PFAG form.{pdfUrl && <> <a href={pdfUrl}>Download the form</a>.</>}</>}
+            invalid={invalid("m-formfile")}
+          />
+        </div>
       </fieldset>
 
       <fieldset>

@@ -2,6 +2,7 @@ import Link from "next/link";
 import AskPanel from "@/components/AskPanel";
 import Hero from "@/components/Hero";
 import JoinForm from "@/components/JoinForm";
+import { WP_BASE } from "@/lib/wordpress";
 import Newsroom from "@/components/Newsroom";
 import RightPanel from "@/components/RightPanel";
 import Tiers from "@/components/Tiers";
@@ -32,7 +33,7 @@ export default async function Home() {
           <section id="membership">
             <h2>One union for every stage of a career</h2>
             <p className="lede">Members get a voice in how Ghanaian football is run, plus practical help when a contract, club or career goes wrong.</p>
-            <div className="mem"><Tiers /><JoinForm /></div>
+            <div className="mem"><Tiers /><JoinForm pdfUrl={WP_BASE ? "/wp-uploads/2015/07/PFAG-Membership-Form.pdf" : undefined} /></div>
           </section>
           <section id="ask"><AskPanel /></section>
         </div>
