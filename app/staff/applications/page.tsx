@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Submit } from "@/components/staff/ActionForm";
-import { callMemberApi } from "@/lib/memberApi";
+import { inboxCounts } from "@/lib/inbox";
 import { requireStaff } from "@/lib/staff/auth";
 import { setStatus } from "../_actions/inbox";
 import { contactLinks, Filters, loadList, STATUSES, statusLabel, when } from "../_inbox";
@@ -14,7 +14,7 @@ export default async function Applications({ searchParams }: { searchParams: Pro
   const q = (sp.q ?? "").slice(0, 100);
   const [{ rows, error }, counts] = await Promise.all([
     loadList("application", status, q),
-    callMemberApi<{ applications: Record<string, number> }>("inbox_counts", {}).catch(() => null),
+    inboxCounts().catch(() => null),
   ]);
   return (
     <>

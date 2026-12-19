@@ -16,6 +16,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         { href: "/staff/photos", label: "Photos", show: can(me, "content") },
         { href: "/staff/videos", label: "Videos", show: can(me, "content") },
         { href: "/staff/resources", label: "Resources", show: can(me, "content") },
+        { href: "/staff/players", label: "Players", show: can(me, "membership") },
         { href: "/staff/applications", label: "Applications", show: can(me, "membership") },
         { href: "/staff/messages", label: "Messages", show: can(me, "membership") },
         { href: "/staff/users", label: "Staff accounts", show: can(me, "admin") },

@@ -31,6 +31,8 @@ const LINKS: Item[] = [
       { href: "/about/ten-reasons-to-join", label: "Ten reasons to join" },
       { href: "/ask", label: "Ask about membership" },
       { href: "/contact", label: "Contact the membership team" },
+      { href: "/players/login", label: "Player login" },
+      { href: "/players/register", label: "Register as a player" },
     ],
   },
   { href: "/news", label: "News" },

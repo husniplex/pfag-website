@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { callMemberApi } from "@/lib/memberApi";
+import { applicationsExport, inboxSetStatus } from "@/lib/inbox";
 import { getStaff, can } from "@/lib/staff/auth";
 
 export const runtime = "nodejs";
@@ -48,10 +48,10 @@ export async function POST(req: Request) {
   const fd = await req.formData();
   const ids = fd.getAll("ids").map(Number).filter(Boolean);
   const status = ids.length ? "" : String(fd.get("status") ?? "new");
-  const { items } = await callMemberApi<{ items: Record<string, unknown>[] }>("apps_export", { ids, status });
+  const items = await applicationsExport(ids, status);
   if (fd.get("mark") === "on" && items.length) {
     const fresh = items.filter((i) => i.status === "new").map((i) => Number(i.id));
-    if (fresh.length) await callMemberApi("inbox_status", { type: "application", status: "in_progress", ids: fresh });
+    if (fresh.length) await inboxSetStatus("application", "in_progress", fresh);
   }
   const lines = [COLUMNS.map(([, h]) => h).join(","), ...items.map((r) => COLUMNS.map(([k]) => cell(k === "conditions_agreed" ? (Number(r[k]) ? "Yes" : "No") : r[k])).join(","))];
   const stamp = new Date().toISOString().slice(0, 10);

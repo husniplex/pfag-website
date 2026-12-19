@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { callMemberApi } from "@/lib/memberApi";
+import { inboxReply, inboxSetStatus } from "@/lib/inbox";
 import { assertStaff } from "@/lib/staff/auth";
 import type { FormState } from "./state";
 
@@ -24,7 +24,7 @@ export async function setStatus(fd: FormData) {
   const type = kind(fd);
   const ids = fd.getAll("ids").map(Number).filter(Boolean);
   const id = Number(s(fd, "id"));
-  await callMemberApi("inbox_status", { type, status: s(fd, "status", 20), ids: ids.length ? ids : [id] });
+  await inboxSetStatus(type, s(fd, "status", 20), ids.length ? ids : [id]);
   revalidatePath(path(type));
   if (id) revalidatePath(`${path(type)}/${id}`);
 }
@@ -38,7 +38,7 @@ export async function reply(_: FormState, fd: FormData): Promise<FormState> {
     const body = s(fd, "body");
     if (!body) return { error: "Write your reply first." };
     const phone = s(fd, "phone", 40);
-    await callMemberApi("inbox_reply", {
+    await inboxReply({
       type,
       id,
       channel,

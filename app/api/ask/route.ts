@@ -1,7 +1,10 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
 import { getSettings } from "@/lib/content";
-import { callMemberApi, memberApiConfigured, type VerifyResult } from "@/lib/memberApi";
+import { dbConfigured } from "@/lib/db";
+import { playerByPhone } from "@/lib/inbox";
+
+type VerifyResult = { member: boolean; firstName?: string; memberType?: string };
 import { clientIp, rateLimited } from "@/lib/rateLimit";
 import { retrieve } from "@/lib/retrieval";
 
@@ -46,12 +49,13 @@ export async function POST(req: Request) {
     );
   }
 
-  // Optional member check against the PFAG App database.
+  // Optional member check against the registered players.
   let member: VerifyResult | null = null;
   const phone = body?.memberPhone?.toString().trim();
-  if (phone && memberApiConfigured) {
+  if (phone && dbConfigured) {
     try {
-      member = await callMemberApi<VerifyResult>("verify", { phone });
+      const p = await playerByPhone(phone);
+      member = p && p.status === "active" ? { member: true, firstName: p.first_name, memberType: p.member_type ?? undefined } : { member: false };
     } catch (err) {
       console.error("Member verify failed", err);
     }

@@ -57,6 +57,7 @@ export default function Footer({ settings }: { settings: Settings }) {
           <Link href="/events">Events</Link>
           <Link href="/media">Media</Link>
           <Link href="/contact">Contact us</Link>
+          <Link href="/players/login">Player login</Link>
           <Link href="/staff">Staff login</Link>
         </div>
       </div>

@@ -1,16 +1,14 @@
 import Link from "next/link";
-import { callMemberApi } from "@/lib/memberApi";
+import { inboxCounts } from "@/lib/inbox";
 import { can, requireStaff } from "@/lib/staff/auth";
 import { sanityWriteConfigured } from "@/lib/staff/sanity";
 
 export const metadata = { title: "Dashboard" };
 
-type Counts = { applications: Record<string, number>; messages: Record<string, number> };
-
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ denied?: string }> }) {
   const me = await requireStaff();
   const { denied } = await searchParams;
-  const counts = can(me, "membership") ? await callMemberApi<Counts>("inbox_counts", {}).catch(() => null) : null;
+  const counts = can(me, "membership") ? await inboxCounts().catch(() => null) : null;
   const n = (v?: Record<string, number>, k = "new") => Number(v?.[k] ?? 0);
   return (
     <>
@@ -25,6 +23,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <div className="tiles">
         {can(me, "membership") && (
           <>
+            <Link className="tile" href="/staff/players?status=pending">
+              <b>{counts ? n(counts.players, "pending") : "–"}</b>
+              <span>Player sign-ups waiting for approval</span>
+            </Link>
             <Link className="tile" href="/staff/applications?status=new">
               <b>{counts ? n(counts.applications) : "–"}</b>
               <span>New membership applications</span>

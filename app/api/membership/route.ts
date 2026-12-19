@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSettings } from "@/lib/content";
-import { callMemberApi, memberApiConfigured } from "@/lib/memberApi";
+import { dbConfigured } from "@/lib/db";
+import { saveApplication } from "@/lib/inbox";
 import { clientIp, rateLimited } from "@/lib/rateLimit";
 
 export const runtime = "nodejs";
@@ -30,7 +31,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "That email address looks incomplete." }, { status: 400 });
   }
 
-  if (!memberApiConfigured) {
+  if (!dbConfigured) {
     const s = await getSettings();
     return NextResponse.json(
       { error: `Online applications open soon. Until then, please call ${s.phone} or email ${s.email}.` },
@@ -38,7 +39,7 @@ export async function POST(req: Request) {
     );
   }
   try {
-    await callMemberApi("apply", { ...data, conditionsAgreed: Boolean(body.conditions), source: "website" });
+    await saveApplication({ ...data, source: "website" }, Boolean(body.conditions));
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("Apply failed", err);
