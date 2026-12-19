@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import ActionForm from "@/components/staff/ActionForm";
-import { callMemberApi } from "@/lib/memberApi";
+import { needsSetup as needs } from "@/lib/staff/store";
 import { getStaff, staffConfigured } from "@/lib/staff/auth";
 import { login } from "../_actions/auth";
 
@@ -13,11 +13,11 @@ export default async function LoginPage() {
     return (
       <section className="scard narrow">
         <h1>Staff sign-in</h1>
-        <p className="lede">Staff sign-in switches on once the member API and STAFF_SESSION_SECRET are set on Vercel. See the README, section “Staff area”.</p>
+        <p className="lede">Staff sign-in switches on once the database (DATABASE_URL) and SESSION_SECRET are set on Vercel. See the README, section “Staff area”.</p>
       </section>
     );
   }
-  const { needsSetup } = await callMemberApi<{ needsSetup: boolean }>("staff_needs_setup", {}).catch(() => ({ needsSetup: false }));
+  const needsSetup = await needs().catch(() => false);
   if (needsSetup) redirect("/staff/setup");
   return (
     <section className="scard narrow">

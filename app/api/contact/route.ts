@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { getSettings } from "@/lib/content";
-import { callMemberApi, memberApiConfigured } from "@/lib/memberApi";
+import { dbConfigured } from "@/lib/db";
+import { saveMessage } from "@/lib/inbox";
+import { getPlayer } from "@/lib/players/auth";
 import { clientIp, rateLimited } from "@/lib/rateLimit";
 
 export const runtime = "nodejs";
@@ -23,12 +25,13 @@ export async function POST(req: Request) {
   if (!b.consent) return NextResponse.json({ error: "Please tick the box so we can contact you about your message." }, { status: 400 });
   if (!TOPICS.includes(data.topic)) data.topic = "Something else";
 
-  if (!memberApiConfigured) {
+  if (!dbConfigured) {
     const s = await getSettings();
     return NextResponse.json({ error: `Online messages open soon. Until then, please call ${s.phone} or email ${s.email}.` }, { status: 503 });
   }
   try {
-    await callMemberApi("message", data);
+    const player = await getPlayer();
+    await saveMessage({ ...data, playerId: player?.status === "active" ? player.id : null });
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("Contact message failed", err);

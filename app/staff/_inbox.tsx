@@ -1,7 +1,7 @@
 import "server-only";
 import Link from "next/link";
 import { Submit } from "@/components/staff/ActionForm";
-import { callMemberApi } from "@/lib/memberApi";
+import { inboxList } from "@/lib/inbox";
 import { setStatus } from "./_actions/inbox";
 
 /** Shared list and thread views for membership applications and messages. */
@@ -18,13 +18,13 @@ export const statusLabel = (type: InboxType, s: string) => STATUSES[type].find((
 
 const base = (type: InboxType) => (type === "message" ? "/staff/messages" : "/staff/applications");
 
-/** MySQL gives server-local times without a zone; Namecheap servers run on UTC-ish times, so show the date and time as stored. */
+/** The database stores UTC times without a zone. */
 export const when = (d?: string | number | null) =>
   d ? new Date(String(d).replace(" ", "T") + "Z").toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) : "";
 
 export async function loadList(type: InboxType, status: string, q: string) {
   try {
-    return { rows: (await callMemberApi<{ items: Row[] }>("inbox_list", { type, status, q })).items, error: null };
+    return { rows: (await inboxList(type, status, q)) as unknown as Row[], error: null };
   } catch (e) {
     return { rows: [] as Row[], error: (e as Error).message };
   }

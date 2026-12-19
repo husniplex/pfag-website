@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ReplyBox from "@/components/staff/ReplyBox";
-import { callMemberApi } from "@/lib/memberApi";
+import { inboxGet } from "@/lib/inbox";
 import { requireStaff } from "@/lib/staff/auth";
 import { contactLinks, statusLabel, StatusForm, Thread, when, type Reply, type Row } from "../../_inbox";
 
@@ -12,7 +12,7 @@ type Got = { item: Row; replies: Reply[]; memberFound: boolean; mailEnabled: boo
 export default async function MessagePage({ params }: { params: Promise<{ id: string }> }) {
   const me = await requireStaff("membership");
   const { id } = await params;
-  const got = await callMemberApi<Got>("inbox_get", { type: "message", id: Number(id) }).catch(() => null);
+  const got = (await inboxGet("message", Number(id)).catch(() => null)) as unknown as Got | null;
   if (!got) notFound();
   const m = got.item;
   return (
@@ -22,7 +22,7 @@ export default async function MessagePage({ params }: { params: Promise<{ id: st
         <div>
           <h1>{m.name}</h1>
           <p className="lede">
-            {got.memberFound ? "PFAG member (found in the members list)" : Number(m.is_member) ? "Says they are a member, but their phone number is not in the members list" : "Not a member"}
+            {got.memberFound ? "Registered PFAG player (found in the players list)" : Number(m.is_member) ? "Says they are a member, but their phone number is not in the players list" : "Not a member"}
             {" · "}{when(m.created_at)} · <span className={`st st-${m.status}`}>{statusLabel("message", m.status)}</span>
           </p>
           <p>{contactLinks(m.phone, m.email)}</p>

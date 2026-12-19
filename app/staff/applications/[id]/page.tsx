@@ -1,14 +1,16 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import PrintButton from "@/components/staff/PrintButton";
+import ActionForm from "@/components/staff/ActionForm";
 import ReplyBox from "@/components/staff/ReplyBox";
-import { callMemberApi } from "@/lib/memberApi";
+import { inboxGet } from "@/lib/inbox";
 import { requireStaff } from "@/lib/staff/auth";
+import { createFromApplication } from "../../_actions/players";
 import { contactLinks, statusLabel, StatusForm, Thread, when, type Reply, type Row } from "../../_inbox";
 
 export const metadata = { title: "Application" };
 
-type Got = { item: Row; replies: Reply[]; memberFound: boolean; mailEnabled: boolean };
+type Got = { item: Row; replies: Reply[]; memberFound: boolean; player: { id: number; status: string } | null; mailEnabled: boolean };
 
 const FIELDS: [string, string][] = [
   ["surname", "Surname"],
@@ -27,7 +29,7 @@ const FIELDS: [string, string][] = [
 export default async function ApplicationPage({ params }: { params: Promise<{ id: string }> }) {
   const me = await requireStaff("membership");
   const { id } = await params;
-  const got = await callMemberApi<Got>("inbox_get", { type: "application", id: Number(id) }).catch(() => null);
+  const got = (await inboxGet("application", Number(id)).catch(() => null)) as unknown as Got | null;
   if (!got) notFound();
   const a = got.item;
   return (
@@ -38,7 +40,7 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
           <h1>{a.name}</h1>
           <p className="lede">
             Application {a.id} · received {when(a.created_at)} · <span className={`st st-${a.status}`}>{statusLabel("application", a.status)}</span>
-            {got.memberFound && <> · <b>already in the PFAG members list</b></>}
+            {got.memberFound && <> · <b>already a registered player</b></>}
           </p>
         </div>
         <div className="acts noprint">
@@ -65,6 +67,17 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
           </dl>
         </section>
         <section className="noprint">
+          <div className="scard">
+            <h2 className="h3">Player account</h2>
+            {a.player_id || got.player ? (
+              <p>This person has a player account. <Link className="btn sm" href={`/staff/players/${a.player_id || got.player?.id}`}>Open player</Link></p>
+            ) : (
+              <ActionForm action={createFromApplication} submit="Approve and create player account">
+                <input type="hidden" name="id" value={a.id} />
+                <p className="hint">Makes an active player account from this application, with a temporary password for them to sign in at /players.</p>
+              </ActionForm>
+            )}
+          </div>
           <div className="scard">
             <h2 className="h3">Reply</h2>
             <ReplyBox type="application" id={a.id} person={{ name: String(a.first_name || a.name), email: a.email as string | null, phone: a.phone as string | null }} staffName={me.name} mailEnabled={got.mailEnabled} />

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import ActionForm from "@/components/staff/ActionForm";
-import { callMemberApi } from "@/lib/memberApi";
+import { needsSetup as needs } from "@/lib/staff/store";
 import { staffConfigured } from "@/lib/staff/auth";
 import { setup } from "../_actions/auth";
 
@@ -8,7 +8,7 @@ export const metadata = { title: "First-time setup" };
 
 export default async function SetupPage() {
   if (!staffConfigured) redirect("/staff/login");
-  const { needsSetup } = await callMemberApi<{ needsSetup: boolean }>("staff_needs_setup", {}).catch(() => ({ needsSetup: false }));
+  const needsSetup = await needs().catch(() => false);
   if (!needsSetup) redirect("/staff/login");
   return (
     <section className="scard narrow">

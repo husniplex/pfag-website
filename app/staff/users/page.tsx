@@ -1,19 +1,12 @@
 import ActionForm from "@/components/staff/ActionForm";
-import { callMemberApi } from "@/lib/memberApi";
-import { requireStaff, ROLE_HELP, ROLE_LABELS, type Role, type StaffUser } from "@/lib/staff/auth";
+import { listStaff } from "@/lib/staff/store";
+import { tempPassword } from "@/lib/passwords";
+import { requireStaff, ROLE_HELP, ROLE_LABELS, type Role } from "@/lib/staff/auth";
 import { saveUser } from "../_actions/auth";
-import { randomBytes } from "node:crypto";
 
 export const metadata = { title: "Staff accounts" };
 
 const ROLES: Role[] = ["content", "membership", "admin"];
-
-/** An easy-to-read temporary password, e.g. "kite-4821-rain". */
-function tempPassword(): string {
-  const words = ["goal", "pitch", "kick", "boot", "star", "lion", "eagle", "drum", "gold", "kite", "rain", "sun", "team", "ball", "net"];
-  const b = randomBytes(4);
-  return `${words[b[0] % words.length]}-${1000 + (b.readUInt16BE(1) % 9000)}-${words[b[3] % words.length]}`;
-}
 
 function RoleBoxes({ roles }: { roles: Role[] }) {
   return (
@@ -31,7 +24,7 @@ function RoleBoxes({ roles }: { roles: Role[] }) {
 
 export default async function UsersPage() {
   const me = await requireStaff("admin");
-  const { users } = await callMemberApi<{ users: StaffUser[] }>("staff_list", {});
+  const users = await listStaff();
   return (
     <>
       <div className="stitle">

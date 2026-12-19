@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { assertStaff } from "@/lib/staff/auth";
 import { writeClient } from "@/lib/staff/sanity";
-import { relayChunk, relayDelete, relayRead } from "@/lib/memberApi";
+import { chunkDelete, chunkRead, chunkSave } from "@/lib/uploads";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -11,7 +11,7 @@ export const maxDuration = 300;
  *
  * The browser sends a file in pieces of up to 3.5 MB (Vercel accepts about 4.5 MB per
  * request). A file in one piece goes straight to Sanity. Bigger files are put back
- * together on the Namecheap member API, then read back here and sent to Sanity.
+ * together in the website database, then read back here and sent to Sanity.
  *
  * Query: kind=image|file, name, type (MIME), upload (32 hex), index, last=1
  */
@@ -60,10 +60,10 @@ export async function POST(req: Request) {
     if (index === 0 && last) {
       file = chunk;
     } else {
-      await relayChunk(upload, index, chunk.buffer.slice(chunk.byteOffset, chunk.byteOffset + chunk.byteLength) as ArrayBuffer);
+      await chunkSave(upload, index, chunk);
       if (!last) return NextResponse.json({ ok: true });
-      file = await relayRead(upload);
-      void relayDelete(upload);
+      file = await chunkRead(upload);
+      void chunkDelete(upload);
     }
     if (!looksRight(file, type)) return NextResponse.json({ error: "That file doesn't look like a real photo or PDF." }, { status: 400 });
     const asset = await writeClient().assets.upload(kind, file, { filename: name, contentType: type });
