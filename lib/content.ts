@@ -31,36 +31,57 @@ async function query<T>(groq: string, params: Record<string, unknown> = {}): Pro
 const postFields = `"slug": slug.current, title, category, excerpt, publishedAt, author,
   "imageUrl": mainImage.asset->url, "imageAlt": mainImage.alt`;
 
+/**
+ * News comes from the Studio (Sanity) and, until the old posts are imported or WP_BASE_URL is
+ * "off", also from the old WordPress site. Both are merged newest first, so a new story published
+ * from the staff area sits on top of the old ones instead of replacing them. A post in the Studio
+ * wins over a WordPress post with the same slug (an imported or edited copy).
+ */
+function mergePosts(studio: Post[] | null, wp: Post[] | null, limit = Infinity): Post[] {
+  const seen = new Set<string>();
+  const out: Post[] = [];
+  for (const p of [...(studio ?? []), ...(wp ?? [])]) {
+    if (seen.has(p.slug)) continue;
+    seen.add(p.slug);
+    out.push(p);
+  }
+  return out.sort((x, y) => String(y.publishedAt ?? "").localeCompare(String(x.publishedAt ?? ""))).slice(0, limit);
+}
+
 export async function getPosts(limit = 30): Promise<Post[]> {
-  const rows = await query<Post[]>(
-    `*[_type == "post" && defined(slug.current) && publishedAt <= now()] | order(publishedAt desc)[0...$limit]{${postFields}}`,
-    { limit },
-  );
-  if (rows && rows.length) return rows;
-  return (await wpPosts(limit)) ?? samplePosts.slice(0, limit);
+  const [rows, wp] = await Promise.all([
+    query<Post[]>(
+      `*[_type == "post" && defined(slug.current) && publishedAt <= now()] | order(publishedAt desc)[0...$limit]{${postFields}}`,
+      { limit },
+    ),
+    wpPosts(limit),
+  ]);
+  if ((rows && rows.length) || wp) return mergePosts(rows, wp, limit);
+  return samplePosts.slice(0, limit);
 }
 
 /** Years that have news, newest first (for the year tabs on the News page). */
 export async function getNewsYears(): Promise<number[]> {
-  const dates = await query<string[]>(`*[_type == "post" && defined(slug.current) && publishedAt <= now()].publishedAt`);
-  if (dates && dates.length) return [...new Set(dates.map((d) => Number(d.slice(0, 4))))].sort((a, b) => b - a);
-  const wp = await wpNewsYears();
-  if (wp) return wp;
+  const [dates, wp] = await Promise.all([
+    query<string[]>(`*[_type == "post" && defined(slug.current) && publishedAt <= now()].publishedAt`),
+    wpNewsYears(),
+  ]);
+  const years = new Set<number>([...(dates ?? []).map((d) => Number(d.slice(0, 4))), ...(wp ?? [])]);
+  if (years.size) return [...years].sort((a, b) => b - a);
   const sample = samplePosts.map((p) => Number(p.publishedAt?.slice(0, 4))).filter(Boolean);
   return sample.length ? [...new Set(sample)].sort((a, b) => b - a) : [new Date().getFullYear()];
 }
 
 /** Every post from one year, newest first. */
 export async function getPostsForYear(year: number): Promise<Post[]> {
-  const rows = await query<Post[]>(
-    `*[_type == "post" && defined(slug.current) && publishedAt <= now() && publishedAt >= $from && publishedAt < $to] | order(publishedAt desc){${postFields}}`,
-    { from: `${year}-01-01T00:00:00Z`, to: `${year + 1}-01-01T00:00:00Z` },
-  );
-  if (rows && rows.length) return rows;
-  // Same order as getPosts: the Studio once it has news, then WordPress, then the samples.
-  if (rows && (await query<number>(`count(*[_type == "post" && defined(slug.current)])`))) return [];
-  const wp = await wpPostsForYear(year);
-  if (wp) return wp;
+  const [rows, wp] = await Promise.all([
+    query<Post[]>(
+      `*[_type == "post" && defined(slug.current) && publishedAt <= now() && publishedAt >= $from && publishedAt < $to] | order(publishedAt desc){${postFields}}`,
+      { from: `${year}-01-01T00:00:00Z`, to: `${year + 1}-01-01T00:00:00Z` },
+    ),
+    wpPostsForYear(year),
+  ]);
+  if ((rows && rows.length) || wp) return mergePosts(rows, wp);
   return samplePosts.filter((p) => !p.publishedAt || p.publishedAt.startsWith(String(year)));
 }
 
