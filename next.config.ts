@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 // The current WordPress site, read for news and PDFs until everything is in the Studio.
 const WP = (process.env.WP_BASE_URL ?? "https://pfag.com.gh").replace(/\/$/, "");
 const wpOn = WP !== "off";
+// Permanent home of the old WordPress files (Vercel Blob, same paths under wp-content/uploads/).
+// When set, old file links are served from here instead of the WordPress server.
+const UPLOADS = process.env.UPLOADS_BASE_URL?.replace(/\/$/, "");
 
 const OLD_PAGES: Record<string, string> = {
   "1195": "/media#photos",
@@ -20,11 +23,18 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "cdn.sanity.io" },
       { protocol: "https", hostname: "pfag.com.gh" },
       ...(wpOn ? [{ protocol: "https" as const, hostname: new URL(WP).hostname }] : []),
+      ...(UPLOADS ? [{ protocol: "https" as const, hostname: new URL(UPLOADS).hostname }] : []),
     ],
   },
   // WordPress PDFs are served through this site so the flipbook can read them
   // (the old server does not allow other sites to load its files).
   async rewrites() {
+    if (UPLOADS) {
+      return [
+        { source: "/wp-uploads/:path*", destination: `${UPLOADS}/wp-content/uploads/:path*` },
+        { source: "/wp-content/uploads/:path*", destination: `${UPLOADS}/wp-content/uploads/:path*` },
+      ];
+    }
     if (!wpOn) return [];
     return [
       { source: "/wp-uploads/:path*", destination: `${WP}/wp-content/uploads/:path*` },
