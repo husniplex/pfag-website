@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { head, put } from "@vercel/blob";
-import { WP_BASE } from "@/lib/wordpress";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -14,10 +13,12 @@ export const maxDuration = 300;
 export async function POST(req: Request) {
   const secret = process.env.MIGRATE_UPLOADS_SECRET;
   if (!secret || req.headers.get("x-migrate-secret") !== secret) return NextResponse.json({ error: "Not allowed." }, { status: 403 });
-  if (!WP_BASE || !process.env.BLOB_READ_WRITE_TOKEN) return NextResponse.json({ error: "WordPress or Blob not configured." }, { status: 503 });
+  // Copy from the old WordPress address even after the site stops reading WordPress.
+  const WP_BASE = (process.env.MIGRATE_SOURCE_URL ?? "https://old.pfag.com.gh").replace(/\/$/, "");
+  if (!process.env.BLOB_READ_WRITE_TOKEN) return NextResponse.json({ error: "WordPress or Blob not configured." }, { status: 503 });
 
   const body = (await req.json().catch(() => null)) as { paths?: unknown } | null;
-  const paths = Array.isArray(body?.paths) ? body.paths.filter((p): p is string => typeof p === "string" && /^\d{4}\/\d{2}\/[^/]+$/.test(p) && !p.includes("..")) : [];
+  const paths = Array.isArray(body?.paths) ? body.paths.filter((p): p is string => typeof p === "string" && /^\d{4}\/\d{2}\/[^/]+$/.test(p) && !p.split("/").includes("..")) : [];
   if (!paths.length || paths.length > 25) return NextResponse.json({ error: "Send 1 to 25 paths like 2017/07/photo.jpg." }, { status: 400 });
 
   const copied: string[] = [];
