@@ -29,12 +29,9 @@ const nextConfig: NextConfig = {
   // WordPress PDFs are served through this site so the flipbook can read them
   // (the old server does not allow other sites to load its files).
   async rewrites() {
-    if (UPLOADS) {
-      return [
-        { source: "/wp-uploads/:path*", destination: `${UPLOADS}/wp-content/uploads/:path*` },
-        { source: "/wp-content/uploads/:path*", destination: `${UPLOADS}/wp-content/uploads/:path*` },
-      ];
-    }
+    // Old file links (/wp-content/uploads/..., /wp-uploads/...) are answered by app routes
+    // that redirect to the files' new home in Sanity.
+    if (UPLOADS) return [];
     if (!wpOn) return [];
     return [
       { source: "/wp-uploads/:path*", destination: `${WP}/wp-content/uploads/:path*` },
