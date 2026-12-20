@@ -4,6 +4,7 @@ import { apiVersion, dataset, projectId, sanityConfigured } from "@/sanity/env";
 import { samplePages, samplePosts, sampleResources, sampleSettings } from "./sample";
 import type { Gallery, Media, Page, Person, PfagEvent, Post, Resource, Settings } from "./types";
 import { archivedAbout, archivedGallery } from "./wpArchive";
+import { toSanityUrl, wpFileMap } from "./wpFiles";
 import { type GalleryMonth, wpAboutPage, wpGallery, wpNewsYears, wpPost, wpPosts, wpPostsForYear, wpResources } from "./wordpress";
 
 const client = sanityConfigured
@@ -138,7 +139,18 @@ export async function getPage(slug: string): Promise<Page | null> {
   // Until the About pages are written in the Studio, show the text and photos from the current site.
   const wp = sample ? ((await wpAboutPage(slug)) ?? archivedAbout[slug] ?? null) : null;
   if (sample && wp) {
-    return { ...sample, people: "None", legacyHtml: wp.html || undefined, profiles: wp.people, gallery: wp.gallery, teams: wp.teams };
+    // Photos and files from the old site now live in Sanity.
+    const files = await wpFileMap();
+    const fix = (u?: string) => toSanityUrl(files, u);
+    const html = wp.html?.replace(/(?:https?:\/\/(?:www\.)?pfag\.com\.gh)?\/wp-(?:uploads|content\/uploads)\/[^"'\s)]+/g, (u) => fix(u) ?? u);
+    return {
+      ...sample,
+      people: "None",
+      legacyHtml: html || undefined,
+      profiles: wp.people?.map((p) => ({ ...p, photo: fix(p.photo) })),
+      gallery: wp.gallery?.map((g) => fix(g) ?? g),
+      teams: wp.teams,
+    };
   }
   return sample;
 }
@@ -166,7 +178,7 @@ export async function getEvents(): Promise<{ upcoming: PfagEvent[]; past: PfagEv
 
 export async function getGalleries(): Promise<Gallery[]> {
   const rows = await query<Gallery[]>(
-    `*[_type == "gallery" && defined(slug.current)] | order(date desc)[0...24]{"slug": slug.current, title, date, "images": images[]{"url": asset->url, caption}}`,
+    `*[_type == "gallery" && defined(slug.current) && !(slug.current match "archive-*")] | order(date desc)[0...24]{"slug": slug.current, title, date, "images": images[]{"url": asset->url, caption}}`,
   );
   return rows ?? [];
 }
@@ -179,7 +191,23 @@ export async function getVideos(): Promise<(Media & { description?: string })[]>
   return rows ?? [];
 }
 
-/** The photo archive from the current site, grouped by year and month. */
+/**
+ * The photo archive from the old site, grouped by year and month. It now lives in the Studio as
+ * one "Photo gallery" per month (slug "archive-YYYY-MM"); the archived copy is the fallback.
+ */
 export async function getPhotoArchive(): Promise<GalleryMonth[]> {
-  return (await wpGallery()) ?? archivedGallery;
+  const rows = await query<{ date: string; images: { url: string; caption?: string }[] }[]>(
+    `*[_type == "gallery" && slug.current match "archive-*" && count(images) > 0] | order(date desc){date, "images": images[]{"url": asset->url, caption}}`,
+  );
+  if (rows && rows.length) {
+    return rows.map((g) => ({
+      year: Number(g.date.slice(0, 4)),
+      month: Number(g.date.slice(5, 7)),
+      photos: g.images.filter((i) => i.url).map((i) => ({ full: i.url, thumb: `${i.url}?w=768&auto=format`, caption: i.caption })),
+    }));
+  }
+  const live = await wpGallery();
+  if (live) return live;
+  const files = await wpFileMap();
+  return archivedGallery.map((m) => ({ ...m, photos: m.photos.map((p) => ({ ...p, full: toSanityUrl(files, p.full) ?? p.full, thumb: toSanityUrl(files, p.thumb) ?? p.thumb })) }));
 }
